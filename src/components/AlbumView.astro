@@ -1,0 +1,26 @@
+---
+import type { Album } from '../config';
+import { site } from '../config';
+import { getPhotosForAlbum } from '../lib/photos';
+import Gallery from './Gallery.astro';
+
+interface Props {
+	album: Album;
+}
+
+const { album } = Astro.props;
+const photos = await getPhotosForAlbum(album.slug);
+---
+
+<header class="album-hero">
+	<p class="album-hero__names">{site.groom} & {site.bride}</p>
+	<p class="album-hero__date">
+		<time datetime={site.dateISO}>{site.date}</time>
+	</p>
+	<h1 class="album-hero__title">{album.title}</h1>
+	<p class="album-hero__credit">{album.credit}</p>
+</header>
+
+<main class="site-main album-main">
+	<Gallery photos={photos} sectionTitle={album.title} />
+</main>

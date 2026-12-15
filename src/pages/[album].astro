@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AlbumView from '../components/AlbumView.astro';
+import { site, getAlbum } from '../config';
+
+export function getStaticPaths() {
+	// Con un solo álbum la home ya lo muestra; igual generamos /<slug>/
+	// para URLs estables al añadir más álbumes.
+	return site.albums.map((album) => ({
+		params: { album: album.slug },
+	}));
+}
+
+const album = getAlbum(Astro.params.album!);
+
+if (!album) {
+	return Astro.redirect('/');
+}
+---
+
+<BaseLayout title={`${album.title} · ${site.title}`} description={`${album.title}. ${album.credit}`}>
+	<AlbumView album={album} />
+</BaseLayout>

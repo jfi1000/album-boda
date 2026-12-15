@@ -1,0 +1,55 @@
+---
+import type { GalleryPhoto } from '../lib/photos';
+import 'photoswipe/style.css';
+
+interface Props {
+	photos: GalleryPhoto[];
+	sectionTitle: string;
+}
+
+const { photos, sectionTitle } = Astro.props;
+---
+
+{
+	photos.length === 0 ? (
+		<div class="empty-state">
+			<p>Aún no hay fotos en este álbum. Añádelas en <code>fotos-originales/&lt;slug&gt;/</code> y ejecuta <code>npm run prepare-photos</code>.</p>
+		</div>
+	) : (
+		<div class="gallery" id="album-gallery" data-gallery>
+			{photos.map((photo, index) => (
+				<a
+					class="gallery__item"
+					href={photo.viewer.src}
+					data-pswp-width={photo.viewer.width}
+					data-pswp-height={photo.viewer.height}
+					data-download-src={photo.downloadHref}
+					data-download-name={photo.filename}
+					style={`animation-delay: ${Math.min(index * 40, 480)}ms`}
+					target="_blank"
+					rel="noreferrer"
+				>
+					<img
+						src={photo.thumb.src}
+						width={photo.thumb.width}
+						height={photo.thumb.height}
+						alt={`${sectionTitle}: foto ${index + 1}`}
+						loading="lazy"
+						decoding="async"
+					/>
+				</a>
+			))}
+		</div>
+	)
+}
+
+<script>
+	import { initAlbumLightbox } from '../scripts/photoswipe-init';
+
+	function boot() {
+		initAlbumLightbox('#album-gallery');
+	}
+
+	boot();
+	document.addEventListener('astro:page-load', boot);
+</script>

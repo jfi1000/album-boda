@@ -1,0 +1,34 @@
+# build output
+dist/
+# generated types
+.astro/
+# caché de imágenes de Astro (conservar en local entre builds)
+.astro-cache/
+
+# dependencies
+node_modules/
+
+# originales pesados (los de trabajo/public se generan con prepare-photos)
+fotos-originales/
+!fotos-originales/.gitkeep
+public/originales/
+!public/originales/.gitkeep
+src/assets/fotos/
+!src/assets/fotos/.gitkeep
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/

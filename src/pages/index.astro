@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AlbumView from '../components/AlbumView.astro';
+import { site } from '../config';
+
+const albums = site.albums;
+const singleAlbum = albums.length === 1 ? albums[0] : null;
+---
+
+{
+	singleAlbum ? (
+		<BaseLayout
+			title={`${singleAlbum.title} · ${site.title}`}
+			description={`${singleAlbum.title}. ${singleAlbum.credit}`}
+		>
+			<AlbumView album={singleAlbum} />
+		</BaseLayout>
+	) : (
+		<BaseLayout>
+			<main class="site-main">
+				<header class="album-hero album-hero--index">
+					<p class="album-hero__names">
+						{site.groom} & {site.bride}
+					</p>
+					<p class="album-hero__date">
+						<time datetime={site.dateISO}>{site.date}</time>
+					</p>
+					<h1 class="album-hero__title">Álbumes</h1>
+				</header>
+				<ul class="album-index">
+					{albums.map((album) => (
+						<li>
+							<a href={`/${album.slug}/`}>
+								<span class="album-index__title">{album.title}</span>
+								<span class="album-index__credit">{album.credit}</span>
+							</a>
+						</li>
+					))}
+				</ul>
+			</main>
+		</BaseLayout>
+	)
+}

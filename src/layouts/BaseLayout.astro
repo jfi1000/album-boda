@@ -1,0 +1,59 @@
+---
+import '../styles/global.css';
+import { site } from '../config';
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const { title = site.title, description = site.description } = Astro.props;
+const pageTitle = title === site.title ? title : `${title} · ${site.title}`;
+const showAlbumNav = site.albums.length > 1;
+---
+
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<meta name="description" content={description} />
+		<meta name="generator" content={Astro.generator} />
+		<title>{pageTitle}</title>
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Figtree:wght@400;500;600&display=swap"
+			rel="stylesheet"
+		/>
+	</head>
+	<body>
+		{
+			showAlbumNav && (
+				<header class="site-header">
+					<div class="site-header__inner">
+						<a class="site-brand" href="/">
+							{site.groom} & {site.bride}
+						</a>
+						<nav class="site-nav" aria-label="Álbumes">
+							{site.albums.map((album) => (
+								<a
+									href={`/${album.slug}/`}
+									aria-current={Astro.url.pathname.includes(`/${album.slug}`) ? 'page' : undefined}
+								>
+									{album.title}
+								</a>
+							))}
+						</nav>
+					</div>
+				</header>
+			)
+		}
+		<slot />
+		<footer class="site-footer">
+			<p>{site.groom} & {site.bride} · {site.date} · Álbum privado</p>
+		</footer>
+	</body>
+</html>
