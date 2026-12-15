@@ -20,6 +20,7 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
 		<meta name="robots" content="noindex, nofollow" />
 		<meta name="description" content={description} />
 		<meta name="generator" content={Astro.generator} />
+		<meta name="album-guest-slug" content={site.guestAlbumSlug} />
 		<title>{pageTitle}</title>
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,14 +31,18 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
 		/>
 	</head>
 	<body class:list={[{ 'is-home': isHome }]}>
+		<div class="guest-aviso" id="guest-aviso" hidden role="status">
+			No tienes permiso para ver ese álbum.
+		</div>
 		<header class="site-header">
 			<div class="site-header__inner">
-				<a class="site-brand" href="/">{site.groom} & {site.bride}</a>
+				<a class="site-brand" href="/" data-home-link>{site.groom} & {site.bride}</a>
 				<nav class="site-nav" aria-label="Álbumes">
 					{
 						site.albums.map((album) => (
 							<a
 								href={`/${album.slug}/`}
+								data-album-slug={album.slug}
 								aria-current={Astro.url.pathname.includes(`/${album.slug}`) ? 'page' : undefined}
 							>
 								{album.title}
@@ -51,5 +56,62 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
 		<footer class="site-footer">
 			<p>{site.groom} & {site.bride} · {site.date} · Álbum privado</p>
 		</footer>
+
+		<script is:inline>
+			(function () {
+				var OWNER_HASH = 'f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb';
+				var GUEST_HASH = 'feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a';
+				var meta = document.querySelector('meta[name="album-guest-slug"]');
+				var guestSlug = (meta && meta.getAttribute('content')) || 'oficial';
+				var guestAlbumHref = '/' + guestSlug + '/';
+
+				function readCookie(name) {
+					var parts = ('; ' + document.cookie).split('; ');
+					for (var i = 0; i < parts.length; i++) {
+						if (parts[i].indexOf(name + '=') === 0) {
+							return decodeURIComponent(parts[i].slice(name.length + 1));
+						}
+					}
+					return '';
+				}
+
+				var hash = readCookie('album');
+				var isGuest = hash === GUEST_HASH;
+
+				if (isGuest) {
+					document.body.classList.add('is-guest');
+					var brand = document.querySelector('[data-home-link]');
+					if (brand) brand.setAttribute('href', guestAlbumHref);
+
+					document.querySelectorAll('[data-album-slug]').forEach(function (el) {
+						if (el.getAttribute('data-album-slug') !== guestSlug) {
+							el.hidden = true;
+						}
+					});
+
+					document.querySelectorAll('.section-card').forEach(function (el) {
+						var href = el.getAttribute('href') || '';
+						if (href.indexOf('/' + guestSlug + '/') !== 0) {
+							el.hidden = true;
+						}
+					});
+				}
+
+				var params = new URLSearchParams(location.search);
+				if (params.get('aviso') === 'permiso') {
+					var banner = document.getElementById('guest-aviso');
+					if (banner) {
+						banner.hidden = false;
+						window.setTimeout(function () {
+							banner.hidden = true;
+						}, 5000);
+					}
+					params.delete('aviso');
+					var next =
+						location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
+					history.replaceState(null, '', next);
+				}
+			})();
+		</script>
 	</body>
 </html>

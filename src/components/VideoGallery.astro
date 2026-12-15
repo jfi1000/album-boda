@@ -1,0 +1,113 @@
+---
+import type { GalleryVideo } from '../lib/videos';
+
+interface Props {
+	videos: GalleryVideo[];
+	sectionTitle: string;
+}
+
+const { videos, sectionTitle } = Astro.props;
+---
+
+{
+	videos.length === 0 ? (
+		<div class="empty-state">
+			<p>Aún no hay videos en este álbum.</p>
+		</div>
+	) : (
+		<div class="video-gallery" id="album-videos" data-video-gallery>
+			{videos.map((video, index) => (
+				<button
+					type="button"
+					class="video-card"
+					style={`animation-delay: ${Math.min(index * 40, 480)}ms`}
+					data-video-src={video.href}
+					data-video-name={video.filename}
+					aria-label={`Reproducir video ${index + 1} de ${sectionTitle}`}
+				>
+					<span class="video-card__frame">
+						<video
+							class="video-card__preview"
+							muted
+							playsinline
+							preload="none"
+							data-preview-src={video.href}
+							aria-hidden="true"
+						/>
+						<span class="video-card__play" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+								<path d="M8 5.5v13l11-6.5L8 5.5z" />
+							</svg>
+						</span>
+					</span>
+					<span class="video-card__label">{video.filename}</span>
+				</button>
+			))}
+		</div>
+	)
+}
+
+<dialog class="video-dialog" id="video-dialog" aria-label="Reproductor de video">
+	<form method="dialog" class="video-dialog__bar">
+		<button type="submit" class="video-dialog__close" value="close" aria-label="Cerrar">
+			Cerrar
+		</button>
+	</form>
+	<video class="video-dialog__player" id="video-dialog-player" controls playsinline></video>
+	<p class="video-dialog__name" id="video-dialog-name"></p>
+</dialog>
+
+<script>
+	function bootVideoGallery() {
+		const root = document.querySelector<HTMLElement>('[data-video-gallery]');
+		const dialog = document.querySelector<HTMLDialogElement>('#video-dialog');
+		const player = document.querySelector<HTMLVideoElement>('#video-dialog-player');
+		const nameEl = document.querySelector<HTMLElement>('#video-dialog-name');
+		if (!root || !dialog || !player || !nameEl) return;
+
+		const cards = Array.from(root.querySelectorAll<HTMLButtonElement>('.video-card'));
+
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					const video = entry.target as HTMLVideoElement;
+					const src = video.dataset.previewSrc;
+					if (src && !video.src) {
+						video.src = src;
+						video.preload = 'metadata';
+					}
+					io.unobserve(video);
+				}
+			},
+			{ rootMargin: '120px' },
+		);
+
+		for (const card of cards) {
+			const preview = card.querySelector<HTMLVideoElement>('.video-card__preview');
+			if (preview) io.observe(preview);
+
+			card.addEventListener('click', () => {
+				const src = card.dataset.videoSrc;
+				const name = card.dataset.videoName ?? '';
+				if (!src) return;
+				player.src = src;
+				nameEl.textContent = name;
+				dialog.showModal();
+				void player.play().catch(() => {
+					/* autoplay puede fallar; el usuario usa controls */
+				});
+			});
+		}
+
+		dialog.addEventListener('close', () => {
+			player.pause();
+			player.removeAttribute('src');
+			player.load();
+			nameEl.textContent = '';
+		});
+	}
+
+	bootVideoGallery();
+	document.addEventListener('astro:page-load', bootVideoGallery);
+</script>

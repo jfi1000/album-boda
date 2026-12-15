@@ -20,6 +20,10 @@ export const site = {
 	title: 'José Luis & Paola Suarez',
 	description: 'Álbum de bodas — privado',
 	/**
+	 * Álbum al que entra el PIN invitado (2408). El resto queda bloqueado en .htaccess.
+	 */
+	guestAlbumSlug: 'oficial',
+	/**
 	 * Álbumes. Añadir uno nuevo = nuevo elemento aquí + carpeta con el mismo slug.
 	 * La portada muestra una tarjeta por cada álbum.
 	 */

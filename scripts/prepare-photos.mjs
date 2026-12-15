@@ -1,5 +1,5 @@
 /**
- * Prepara fotos para el álbum:
+ * Prepara fotos y videos para el álbum:
  * Solo procesa los slug definidos en src/config.ts (site.albums).
  * 1) Copia cada original TAL CUAL a public/originales/<slug>/
  * 2) Genera copias de trabajo en src/assets/fotos/<slug>/
@@ -7,7 +7,8 @@
  *    - solo reduce si el lado largo supera 4000 px (calidad ≥ 95, sin submuestreo de croma)
  *    - HEIC/HEIF → JPEG (Astro/navegador no sirven HEIC)
  *    - si no hace falta tocarlas, copia el archivo sin recodificar
- * 3) Omite destinos que ya existen
+ * 3) Copia videos a public/videos/<slug>/ (sin recodificar)
+ * 4) Omite destinos que ya existen
  *
  * Uso: npm run prepare-photos
  */
@@ -15,6 +16,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import convert from 'heic-convert';
+import { parseFile } from 'music-metadata';
 import sharp from 'sharp';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +25,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SOURCE_ROOT = path.join(ROOT, 'fotos-originales');
 const PUBLIC_ROOT = path.join(ROOT, 'public', 'originales');
 const ASSETS_ROOT = path.join(ROOT, 'src', 'assets', 'fotos');
+const VIDEOS_ROOT = path.join(ROOT, 'public', 'videos');
 
 const MAX_LONG_SIDE = 4000;
 const CONCURRENCY = 2;
@@ -36,6 +39,9 @@ const IMAGE_EXT = new Set([
 	'.heic',
 	'.heif',
 ]);
+const VIDEO_EXT = new Set(['.mp4', '.mov', '.m4v', '.webm']);
+/** Live Photos del iPhone suelen durar ≤ ~3.5 s; solo copiamos clips más largos. */
+const MIN_VIDEO_SECONDS = 3.5;
 
 async function exists(filePath) {
 	try {
@@ -81,12 +87,25 @@ async function listAlbumDirs() {
 	return present;
 }
 
-async function listImages(dir) {
+async function listByExt(dir, exts) {
 	const entries = await fs.readdir(dir, { withFileTypes: true });
 	return entries
-		.filter((e) => e.isFile() && IMAGE_EXT.has(path.extname(e.name).toLowerCase()))
+		.filter((e) => e.isFile() && exts.has(path.extname(e.name).toLowerCase()))
 		.map((e) => e.name)
 		.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+}
+
+async function listImages(dir) {
+	return listByExt(dir, IMAGE_EXT);
+}
+
+async function listVideos(dir) {
+	return listByExt(dir, VIDEO_EXT);
+}
+
+async function videoDurationSeconds(filePath) {
+	const meta = await parseFile(filePath, { duration: true });
+	return meta.format.duration ?? 0;
 }
 
 async function mapPool(items, concurrency, fn) {
@@ -209,12 +228,14 @@ async function main() {
 	let stats = {
 		originals: { copy: 0, skip: 0 },
 		work: { copy: 0, orient: 0, resize: 0, skip: 0, error: 0 },
+		videos: { copy: 0, skip: 0, short: 0, error: 0 },
 	};
 
 	for (const album of albums) {
 		const srcDir = path.join(SOURCE_ROOT, album);
 		const images = await listImages(srcDir);
-		console.log(`\n[${album}] ${images.length} archivo(s)`);
+		const videos = await listVideos(srcDir);
+		console.log(`\n[${album}] ${images.length} imagen(es), ${videos.length} video(s)`);
 
 		await mapPool(images, CONCURRENCY, async (filename) => {
 			const src = path.join(srcDir, filename);
@@ -241,6 +262,32 @@ async function main() {
 				console.error(`  ✗ ${filename}  (${msg.split('\n')[0]})`);
 			}
 		});
+
+		await mapPool(videos, CONCURRENCY, async (filename) => {
+			const src = path.join(srcDir, filename);
+			const videoDest = path.join(VIDEOS_ROOT, album, filename);
+			try {
+				const seconds = await videoDurationSeconds(src);
+				if (seconds <= MIN_VIDEO_SECONDS) {
+					stats.videos.short += 1;
+					// Quitar copia previa si era un Live Photo / clip corto
+					if (await exists(videoDest)) {
+						await fs.unlink(videoDest);
+					}
+					console.log(`  · ${filename}  (video:short ${seconds.toFixed(1)}s)`);
+					return;
+				}
+				const v = await copyOriginal(src, videoDest);
+				stats.videos[v] += 1;
+				console.log(
+					`  ${v === 'skip' ? '·' : '✓'} ${filename}  (video:${v} ${seconds.toFixed(1)}s)`,
+				);
+			} catch (err) {
+				stats.videos.error += 1;
+				const msg = err instanceof Error ? err.message : String(err);
+				console.error(`  ✗ ${filename}  (${msg.split('\n')[0]})`);
+			}
+		});
 	}
 
 	console.log('\nResumen');
@@ -249,6 +296,9 @@ async function main() {
 	);
 	console.log(
 		`  Trabajo → src/assets/fotos: ${stats.work.copy} copiados, ${stats.work.orient} orientados, ${stats.work.resize} reducidos, ${stats.work.skip} omitidos, ${stats.work.error} errores`,
+	);
+	console.log(
+		`  Videos → public/videos: ${stats.videos.copy} copiados, ${stats.videos.skip} omitidos, ${stats.videos.short} cortos/Live Photo omitidos, ${stats.videos.error} errores`,
 	);
 }
 

@@ -1,15 +1,22 @@
 ---
 import type { Album } from '../config';
 import { site } from '../config';
-import { getPhotosForAlbum } from '../lib/photos';
+import { countPhotosForAlbum, getPhotosForAlbum } from '../lib/photos';
+import { countVideosForAlbum, getVideosForAlbum } from '../lib/videos';
+import AlbumTabs from './AlbumTabs.astro';
 import Gallery from './Gallery.astro';
+import VideoGallery from './VideoGallery.astro';
 
 interface Props {
 	album: Album;
+	mode?: 'photos' | 'videos';
 }
 
-const { album } = Astro.props;
-const photos = await getPhotosForAlbum(album.slug);
+const { album, mode = 'photos' } = Astro.props;
+const photoCount = countPhotosForAlbum(album.slug);
+const videoCount = countVideosForAlbum(album.slug);
+const photos = mode === 'photos' ? await getPhotosForAlbum(album.slug) : [];
+const videos = mode === 'videos' ? getVideosForAlbum(album.slug) : [];
 ---
 
 <header class="album-hero">
@@ -19,8 +26,20 @@ const photos = await getPhotosForAlbum(album.slug);
 	</p>
 	<h1 class="album-hero__title">{album.title}</h1>
 	{album.credit ? <p class="album-hero__credit">{album.credit}</p> : null}
+	<AlbumTabs
+		slug={album.slug}
+		mode={mode}
+		photoCount={photoCount}
+		videoCount={videoCount}
+	/>
 </header>
 
 <main class="site-main album-main">
-	<Gallery photos={photos} sectionTitle={album.title} />
+	{
+		mode === 'videos' ? (
+			<VideoGallery videos={videos} sectionTitle={album.title} />
+		) : (
+			<Gallery photos={photos} sectionTitle={album.title} />
+		)
+	}
 </main>

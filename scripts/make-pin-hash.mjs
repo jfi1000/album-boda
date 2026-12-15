@@ -1,8 +1,10 @@
 /**
  * Genera el hash PBKDF2 del PIN (mismo algoritmo que public/acceso.html)
- * y un fragmento de Nginx listo para pegar.
+ * y fragmentos listos para .htaccess / Nginx.
  *
- * Uso: node scripts/make-pin-hash.mjs 123456
+ * Uso:
+ *   node scripts/make-pin-hash.mjs 0810
+ *   node scripts/make-pin-hash.mjs 2408 --role=guest
  *
  * IMPORTANTE: PIN_SALT y PIN_ITERATIONS deben coincidir con acceso.html.
  */
@@ -13,9 +15,11 @@ const PIN_SALT = 'album-boda-jf-paola-2021-acceso-v1';
 const PIN_ITERATIONS = 100000;
 
 const pin = process.argv[2];
+const roleArg = process.argv.find((a) => a.startsWith('--role='));
+const role = roleArg ? roleArg.split('=')[1] : 'owner';
 
 if (!pin) {
-	console.error('Uso: node scripts/make-pin-hash.mjs <PIN>');
+	console.error('Uso: node scripts/make-pin-hash.mjs <PIN> [--role=owner|guest]');
 	process.exit(1);
 }
 
@@ -43,15 +47,15 @@ async function hashPin(value) {
 
 const hash = await hashPin(pin);
 
+console.log(`Rol: ${role}`);
 console.log('Hash (cookie album):');
 console.log(hash);
 console.log('');
-console.log('Fragmento Nginx (sustituye HASH_AQUI):');
-console.log(`map $cookie_album $album_ok {
-    "${hash}" 1;
-    default 0;
-}`);
+console.log('Actualiza public/acceso.html (OWNER_HASH o GUEST_HASH) y public/.htaccess.');
 console.log('');
 console.log(`Salt: ${PIN_SALT}`);
 console.log(`Iteraciones: ${PIN_ITERATIONS}`);
+if (role === 'guest') {
+	console.log('Invitado: solo /oficial/ (ver reglas en .htaccess). No va en recuperar-pin.config.php.');
+}
 console.log('Nota: cambiar el hash invalida las cookies anteriores (habrá que volver a introducir el PIN).');

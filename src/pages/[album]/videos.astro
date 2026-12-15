@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AlbumView from '../../components/AlbumView.astro';
+import { site, getAlbum } from '../../config';
+
+export function getStaticPaths() {
+	return site.albums.map((album) => ({
+		params: { album: album.slug },
+	}));
+}
+
+const album = getAlbum(Astro.params.album!);
+
+if (!album) {
+	return Astro.redirect('/');
+}
+---
+
+<BaseLayout
+	title={`Videos · ${album.title} · ${site.title}`}
+	description={`Videos de ${album.title}. ${album.credit}`}
+>
+	<AlbumView album={album} mode="videos" />
+</BaseLayout>

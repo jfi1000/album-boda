@@ -408,6 +408,12 @@
 			const COOKIE_NAME = 'album';
 			const COOKIE_DAYS = 30;
 
+			/** Hashes PBKDF2 (mismo salt/iteraciones). Generar con: node scripts/make-pin-hash.mjs <PIN> */
+			const OWNER_HASH = 'f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb';
+			/** PIN invitado 2408 — solo álbum oficial */
+			const GUEST_HASH = 'feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a';
+			const GUEST_HOME = '/oficial/';
+
 			const ALLOWED_EMAILS = ['suarezbn.paola@gmail.com', 'jf.izaguirre@gmail.com'];
 
 			/**
@@ -605,7 +611,7 @@
 					});
 
 					if (check.status === 200) {
-						location.replace('/');
+						location.replace(hash === GUEST_HASH ? GUEST_HOME : '/');
 						return;
 					}
 

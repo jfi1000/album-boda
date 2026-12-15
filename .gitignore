@@ -13,6 +13,8 @@ fotos-originales/
 !fotos-originales/.gitkeep
 public/originales/
 !public/originales/.gitkeep
+public/videos/
+!public/videos/.gitkeep
 src/assets/fotos/
 !src/assets/fotos/.gitkeep
 

@@ -1,19 +1,42 @@
 # OpenLiteSpeed / CyberPanel — acceso por cookie PIN
+# Dueño:  f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb
+# Invitado (PIN 2408, solo /oficial/):
+#         feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a
 RewriteEngine On
 
-# /acceso-ok: 200 solo con cookie válida; si no, 401
+# /acceso-ok: 200 con cookie de dueño o invitado; si no, 401
 RewriteCond %{REQUEST_URI} ^/acceso-ok$
-RewriteCond %{HTTP_COOKIE} !(^|;\s*)album=f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb([;]|$)
+RewriteCond %{HTTP_COOKIE} !(^|;\s*)album=(f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb|feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a)([;]|$)
 RewriteRule ^ - [R=401,L]
 
 RewriteCond %{REQUEST_URI} ^/acceso-ok$
 RewriteRule ^ - [L]
 
-# Resto del álbum: exige cookie (excepto rutas públicas)
+# Invitado: la portada va directo al álbum oficial
+RewriteCond %{HTTP_COOKIE} (^|;\s*)album=feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a([;]|$)
+RewriteRule ^$ /oficial/ [R=302,L]
+
+RewriteCond %{HTTP_COOKIE} (^|;\s*)album=feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a([;]|$)
+RewriteRule ^index\.html$ /oficial/ [R=302,L]
+
+# Invitado: fuera de oficial → aviso de permiso
+RewriteCond %{HTTP_COOKIE} (^|;\s*)album=feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a([;]|$)
+RewriteCond %{REQUEST_URI} !^/oficial(/|$)
+RewriteCond %{REQUEST_URI} !^/originales/oficial(/|$)
+RewriteCond %{REQUEST_URI} !^/_astro/
 RewriteCond %{REQUEST_URI} !^/acceso\.html$
 RewriteCond %{REQUEST_URI} !^/acceso/
 RewriteCond %{REQUEST_URI} !^/recuperar-pin\.php$
 RewriteCond %{REQUEST_URI} !^/robots\.txt$
 RewriteCond %{REQUEST_URI} !^/favicon\.(ico|svg)$
-RewriteCond %{HTTP_COOKIE} !(^|;\s*)album=f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb([;]|$)
+RewriteCond %{REQUEST_URI} !^/acceso-ok$
+RewriteRule ^ /oficial/?aviso=permiso [R=302,L]
+
+# Resto del álbum: exige cookie de dueño o invitado (excepto rutas públicas)
+RewriteCond %{REQUEST_URI} !^/acceso\.html$
+RewriteCond %{REQUEST_URI} !^/acceso/
+RewriteCond %{REQUEST_URI} !^/recuperar-pin\.php$
+RewriteCond %{REQUEST_URI} !^/robots\.txt$
+RewriteCond %{REQUEST_URI} !^/favicon\.(ico|svg)$
+RewriteCond %{HTTP_COOKIE} !(^|;\s*)album=(f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb|feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a)([;]|$)
 RewriteRule ^ /acceso.html [R=302,L]

@@ -1,0 +1,31 @@
+---
+interface Props {
+	slug: string;
+	mode: 'photos' | 'videos';
+	photoCount: number;
+	videoCount: number;
+}
+
+const { slug, mode, photoCount, videoCount } = Astro.props;
+---
+
+{
+	videoCount > 0 ? (
+		<nav class="album-tabs" aria-label="Secciones del álbum">
+			<a
+				class:list={['album-tabs__link', { 'is-active': mode === 'photos' }]}
+				href={`/${slug}/`}
+				aria-current={mode === 'photos' ? 'page' : undefined}
+			>
+				Fotos <span class="album-tabs__count">{photoCount}</span>
+			</a>
+			<a
+				class:list={['album-tabs__link', { 'is-active': mode === 'videos' }]}
+				href={`/${slug}/videos/`}
+				aria-current={mode === 'videos' ? 'page' : undefined}
+			>
+				Videos <span class="album-tabs__count">{videoCount}</span>
+			</a>
+		</nav>
+	) : null
+}
