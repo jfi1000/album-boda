@@ -18,7 +18,7 @@ const photos = await getPhotosForAlbum(album.slug);
 		<time datetime={site.dateISO}>{site.date}</time>
 	</p>
 	<h1 class="album-hero__title">{album.title}</h1>
-	<p class="album-hero__credit">{album.credit}</p>
+	{album.credit ? <p class="album-hero__credit">{album.credit}</p> : null}
 </header>
 
 <main class="site-main album-main">

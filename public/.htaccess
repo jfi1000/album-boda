@@ -1,0 +1,19 @@
+# OpenLiteSpeed / CyberPanel — acceso por cookie PIN
+RewriteEngine On
+
+# /acceso-ok: 200 solo con cookie válida; si no, 401
+RewriteCond %{REQUEST_URI} ^/acceso-ok$
+RewriteCond %{HTTP_COOKIE} !(^|;\s*)album=f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb([;]|$)
+RewriteRule ^ - [R=401,L]
+
+RewriteCond %{REQUEST_URI} ^/acceso-ok$
+RewriteRule ^ - [L]
+
+# Resto del álbum: exige cookie (excepto rutas públicas)
+RewriteCond %{REQUEST_URI} !^/acceso\.html$
+RewriteCond %{REQUEST_URI} !^/acceso/
+RewriteCond %{REQUEST_URI} !^/recuperar-pin\.php$
+RewriteCond %{REQUEST_URI} !^/robots\.txt$
+RewriteCond %{REQUEST_URI} !^/favicon\.(ico|svg)$
+RewriteCond %{HTTP_COOKIE} !(^|;\s*)album=f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb([;]|$)
+RewriteRule ^ /acceso.html [R=302,L]

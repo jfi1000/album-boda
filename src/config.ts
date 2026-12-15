@@ -3,6 +3,8 @@ export type Album = {
 	slug: string;
 	/** Título visible del álbum */
 	title: string;
+	/** Texto corto en la tarjeta de la portada */
+	description: string;
 	/** Crédito del fotógrafo (texto completo) */
 	credit: string;
 };
@@ -19,13 +21,32 @@ export const site = {
 	description: 'Álbum de bodas — privado',
 	/**
 	 * Álbumes. Añadir uno nuevo = nuevo elemento aquí + carpeta con el mismo slug.
-	 * No hace falta tocar páginas ni el loader de fotos.
+	 * La portada muestra una tarjeta por cada álbum.
 	 */
 	albums: [
 		{
 			slug: 'oficial',
 			title: 'Fotografías Wedding Photographer',
+			description: 'Selección oficial del fotógrafo de la boda.',
 			credit: 'Fotografía por Ulises Arriaga',
+		},
+		{
+			slug: 'amigos',
+			title: 'Fotos by amigos',
+			description: 'Los momentos que capturaron quienes nos acompañaron.',
+			credit: 'Fotos de amigos y familia',
+		},
+		{
+			slug: 'pedida',
+			title: 'La pedida',
+			description: 'El día de la pedida de mano.',
+			credit: '',
+		},
+		{
+			slug: 'lavidaenrosa',
+			title: 'Lavidaenrosa ❤️',
+			description: 'Fotos de novios antes de la boda.',
+			credit: 'Lavidaenrosa',
 		},
 	] satisfies Album[],
 };

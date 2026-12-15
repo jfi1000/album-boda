@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Acceso · José Luis &amp; Paola Suarez</title>
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Figtree:wght@400;500;600&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			:root {
+				--ink: #f7f5f2;
+				--ink-muted: rgba(247, 245, 242, 0.78);
+				--panel: rgba(18, 20, 22, 0.55);
+				--panel-border: rgba(247, 245, 242, 0.18);
+				--error: #f0c7c0;
+				--ok: #c8e0d0;
+				--serif: 'Cormorant Garamond', 'Palatino Linotype', Palatino, serif;
+				--sans: 'Figtree', 'Segoe UI', sans-serif;
+			}
+
+			*,
+			*::before,
+			*::after {
+				box-sizing: border-box;
+			}
+
+			html,
+			body {
+				margin: 0;
+				min-height: 100%;
+				min-height: 100dvh;
+				font-family: var(--sans);
+				color: var(--ink);
+				background: #1c1b1a;
+			}
+
+			.stage {
+				position: relative;
+				min-height: 100dvh;
+				display: grid;
+				place-items: center;
+				padding: clamp(1rem, 4vw, 2rem);
+				overflow: hidden;
+			}
+
+			.stage__bg {
+				position: absolute;
+				inset: 0;
+				z-index: 0;
+			}
+
+			.stage__bg img {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				opacity: 0;
+				transform: scale(1.03);
+				transition: opacity 0.9s ease, transform 1.2s ease;
+			}
+
+			.stage__bg img.is-ready {
+				opacity: 1;
+				transform: scale(1);
+			}
+
+			.stage__veil {
+				position: absolute;
+				inset: 0;
+				z-index: 1;
+				background: rgba(0, 0, 0, 0.35);
+				pointer-events: none;
+			}
+
+			.panel {
+				position: relative;
+				z-index: 2;
+				width: min(100%, 360px);
+				padding: 1.75rem 1.4rem 1.5rem;
+				border-radius: 14px;
+				background: var(--panel);
+				border: 1px solid var(--panel-border);
+				backdrop-filter: blur(14px);
+				-webkit-backdrop-filter: blur(14px);
+				box-shadow:
+					0 18px 50px rgba(0, 0, 0, 0.35),
+					inset 0 1px 0 rgba(255, 255, 255, 0.08);
+				text-align: center;
+			}
+
+			.panel__names {
+				margin: 0 0 0.45rem;
+				font-family: var(--serif);
+				font-size: clamp(1.85rem, 6vw, 2.35rem);
+				font-weight: 500;
+				line-height: 1.05;
+				letter-spacing: 0.01em;
+				text-wrap: balance;
+				text-shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
+			}
+
+			.panel__date {
+				margin: 0 0 1.35rem;
+				font-size: 0.78rem;
+				letter-spacing: 0.18em;
+				text-transform: uppercase;
+				color: var(--ink-muted);
+				text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4);
+			}
+
+			.panel__label {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				padding: 0;
+				margin: -1px;
+				overflow: hidden;
+				clip: rect(0, 0, 0, 0);
+				white-space: nowrap;
+				border: 0;
+			}
+
+			.panel__pin,
+			.panel__email {
+				width: 100%;
+				margin: 0 0 0.55rem;
+				padding: 0.85rem 0.95rem;
+				border-radius: 10px;
+				border: 1px solid rgba(247, 245, 242, 0.28);
+				background: rgba(0, 0, 0, 0.28);
+				color: var(--ink);
+				font: inherit;
+				font-size: 1.05rem;
+				text-align: center;
+				outline: none;
+			}
+
+			.panel__pin {
+				letter-spacing: 0.28em;
+			}
+
+			.panel__email {
+				letter-spacing: 0.02em;
+				font-size: 0.92rem;
+				text-align: left;
+			}
+
+			.panel__pin::placeholder,
+			.panel__email::placeholder {
+				color: rgba(247, 245, 242, 0.45);
+				letter-spacing: 0.08em;
+			}
+
+			.panel__pin:focus,
+			.panel__email:focus {
+				border-color: rgba(247, 245, 242, 0.55);
+				box-shadow: 0 0 0 3px rgba(247, 245, 242, 0.12);
+			}
+
+			.panel__error {
+				min-height: 1.25rem;
+				margin: 0 0 0.85rem;
+				font-size: 0.86rem;
+				line-height: 1.35;
+				color: var(--error);
+				text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+			}
+
+			.panel__error:empty {
+				visibility: hidden;
+			}
+
+			.panel__ok {
+				min-height: 1.25rem;
+				margin: 0 0 0.85rem;
+				font-size: 0.86rem;
+				line-height: 1.35;
+				color: var(--ok);
+				text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+			}
+
+			.panel__ok:empty {
+				display: none;
+			}
+
+			.panel__submit {
+				width: 100%;
+				padding: 0.8rem 1rem;
+				border-radius: 10px;
+				border: 1px solid rgba(247, 245, 242, 0.4);
+				background: rgba(247, 245, 242, 0.12);
+				color: var(--ink);
+				font: inherit;
+				font-size: 0.82rem;
+				font-weight: 600;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				cursor: pointer;
+				transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+			}
+
+			.panel__submit:hover:not(:disabled) {
+				background: rgba(247, 245, 242, 0.2);
+				border-color: rgba(247, 245, 242, 0.7);
+			}
+
+			.panel__submit:disabled {
+				opacity: 0.7;
+				cursor: wait;
+			}
+
+			.panel__forgot {
+				display: inline-block;
+				margin-top: 1rem;
+				padding: 0;
+				border: 0;
+				background: none;
+				color: var(--ink-muted);
+				font: inherit;
+				font-size: 0.84rem;
+				text-decoration: underline;
+				text-underline-offset: 0.2em;
+				cursor: pointer;
+			}
+
+			.panel__forgot:hover {
+				color: var(--ink);
+			}
+
+			.panel.is-recovering .login-block,
+			.panel.is-recovering .panel__forgot {
+				display: none;
+			}
+
+			.recover {
+				display: none;
+				text-align: left;
+			}
+
+			.panel.is-recovering .recover {
+				display: block;
+			}
+
+			.recover__back {
+				display: block;
+				width: 100%;
+				margin: 0.85rem 0 0;
+				padding: 0;
+				border: 0;
+				background: none;
+				color: var(--ink-muted);
+				font: inherit;
+				font-size: 0.84rem;
+				text-decoration: underline;
+				text-underline-offset: 0.2em;
+				cursor: pointer;
+				text-align: center;
+			}
+
+			.recover__back:hover {
+				color: var(--ink);
+			}
+
+			.recover__title {
+				margin: 0 0 0.35rem;
+				font-family: var(--serif);
+				font-size: 1.15rem;
+				font-weight: 500;
+				text-align: center;
+			}
+
+			.recover__hint {
+				margin: 0 0 0.9rem;
+				font-size: 0.82rem;
+				line-height: 1.4;
+				color: var(--ink-muted);
+				text-align: center;
+			}
+
+			.recover__choices {
+				display: grid;
+				gap: 0.45rem;
+				margin: 0 0 0.75rem;
+			}
+
+			.recover__choice {
+				display: flex;
+				align-items: center;
+				gap: 0.55rem;
+				padding: 0.55rem 0.65rem;
+				border-radius: 8px;
+				border: 1px solid rgba(247, 245, 242, 0.18);
+				background: rgba(0, 0, 0, 0.18);
+				cursor: pointer;
+				font-size: 0.84rem;
+			}
+
+			.recover__choice:has(input:checked) {
+				border-color: rgba(247, 245, 242, 0.45);
+				background: rgba(247, 245, 242, 0.08);
+			}
+
+			.recover__choice input {
+				accent-color: #d8d2c8;
+			}
+
+			.recover__field-label {
+				display: block;
+				margin: 0 0 0.35rem;
+				font-size: 0.75rem;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--ink-muted);
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.stage__bg img {
+					transition: none;
+					transform: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<main class="stage">
+			<div class="stage__bg" id="bg" aria-hidden="true"></div>
+			<div class="stage__veil"></div>
+
+			<div class="panel" id="panel">
+				<div class="login-block" id="loginBlock">
+					<form id="form" autocomplete="off">
+						<h1 class="panel__names">José Luis &amp; Paola Suarez</h1>
+						<p class="panel__date"><time datetime="2021-10-30">30 oct 2021</time></p>
+
+						<label class="panel__label" for="pin">PIN</label>
+						<input
+							class="panel__pin"
+							id="pin"
+							name="pin"
+							type="password"
+							inputmode="numeric"
+							autocomplete="off"
+							autocapitalize="off"
+							spellcheck="false"
+							placeholder="PIN"
+							required
+							autofocus
+						/>
+						<p class="panel__error" id="error" role="alert" aria-live="polite"></p>
+						<p class="panel__ok" id="loginHint" role="status" aria-live="polite"></p>
+						<button class="panel__submit" id="submit" type="submit">Entrar</button>
+					</form>
+				</div>
+
+				<button type="button" class="panel__forgot" id="forgotToggle" aria-expanded="false" aria-controls="recover">
+					No recuerdo el PIN
+				</button>
+
+				<section class="recover" id="recover" hidden>
+					<h2 class="recover__title">Recuperar PIN</h2>
+					<p class="recover__hint">Elige a quién enviarlo y escribe el correo completo para confirmar.</p>
+
+					<form id="recoverForm" autocomplete="off">
+						<div class="recover__choices" role="radiogroup" aria-label="Correo de destino">
+							<label class="recover__choice">
+								<input type="radio" name="dest" value="suarezbn.paola@gmail.com" required />
+								<span>s*******a@gmail.com</span>
+							</label>
+							<label class="recover__choice">
+								<input type="radio" name="dest" value="jf.izaguirre@gmail.com" />
+								<span>j***********e@gmail.com</span>
+							</label>
+						</div>
+
+						<label class="recover__field-label" for="confirmEmail">Escribe el correo elegido</label>
+						<input
+							class="panel__email"
+							id="confirmEmail"
+							name="confirmEmail"
+							type="email"
+							autocomplete="off"
+							autocapitalize="off"
+							spellcheck="false"
+							placeholder="correo@ejemplo.com"
+							required
+						/>
+						<p class="panel__error" id="recoverError" role="alert" aria-live="polite"></p>
+						<p class="panel__ok" id="recoverOk" role="status" aria-live="polite"></p>
+						<button class="panel__submit" id="recoverSubmit" type="submit">Enviar PIN</button>
+						<button type="button" class="recover__back" id="recoverBack">Volver al acceso</button>
+					</form>
+				</section>
+			</div>
+		</main>
+
+		<script>
+			/**
+			 * Debe coincidir exactamente con scripts/make-pin-hash.mjs
+			 * (algoritmo, salt e iteraciones).
+			 */
+			const PIN_SALT = 'album-boda-jf-paola-2021-acceso-v1';
+			const PIN_ITERATIONS = 100000;
+			const COOKIE_NAME = 'album';
+			const COOKIE_DAYS = 30;
+
+			const ALLOWED_EMAILS = ['suarezbn.paola@gmail.com', 'jf.izaguirre@gmail.com'];
+
+			/**
+			 * En npm run dev no hay Nginx: omite la pantalla de acceso en localhost.
+			 * Pon false si quieres probar el formulario del PIN en local.
+			 * También puedes forzar el bypass con ?dev=1 o desactivarlo con ?pin=1.
+			 */
+			const SKIP_PIN_ON_LOCALHOST = true;
+
+			const params = new URLSearchParams(location.search);
+			const isLocal =
+				location.hostname === 'localhost' ||
+				location.hostname === '127.0.0.1' ||
+				location.hostname === '[::1]';
+			const forcePin = params.get('pin') === '1';
+			const forceDev = params.get('dev') === '1';
+
+			if ((forceDev || (SKIP_PIN_ON_LOCALHOST && isLocal)) && !forcePin) {
+				location.replace('/');
+			}
+
+			const panel = document.getElementById('panel');
+			const form = document.getElementById('form');
+			const pinInput = document.getElementById('pin');
+			const errorEl = document.getElementById('error');
+			const loginHint = document.getElementById('loginHint');
+			const submitBtn = document.getElementById('submit');
+			const bg = document.getElementById('bg');
+			const forgotToggle = document.getElementById('forgotToggle');
+			const recover = document.getElementById('recover');
+			const recoverForm = document.getElementById('recoverForm');
+			const confirmEmail = document.getElementById('confirmEmail');
+			const recoverError = document.getElementById('recoverError');
+			const recoverOk = document.getElementById('recoverOk');
+			const recoverSubmit = document.getElementById('recoverSubmit');
+			const recoverBack = document.getElementById('recoverBack');
+
+			function showRecover() {
+				panel.classList.add('is-recovering');
+				recover.hidden = false;
+				forgotToggle.setAttribute('aria-expanded', 'true');
+				recoverError.textContent = '';
+				recoverOk.textContent = '';
+				loginHint.textContent = '';
+				errorEl.textContent = '';
+				confirmEmail.focus();
+			}
+
+			function showLogin(opts) {
+				panel.classList.remove('is-recovering');
+				recover.hidden = true;
+				forgotToggle.setAttribute('aria-expanded', 'false');
+				recoverError.textContent = '';
+				recoverOk.textContent = '';
+				confirmEmail.value = '';
+				const checked = recoverForm.querySelector('input[name="dest"]:checked');
+				if (checked) checked.checked = false;
+				errorEl.textContent = '';
+				loginHint.textContent = opts && opts.message ? opts.message : '';
+				pinInput.placeholder = 'PIN';
+				pinInput.focus();
+			}
+
+			function toHex(buffer) {
+				return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
+			}
+
+			async function hashPin(pin) {
+				const enc = new TextEncoder();
+				const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, [
+					'deriveBits',
+				]);
+				const bits = await crypto.subtle.deriveBits(
+					{
+						name: 'PBKDF2',
+						salt: enc.encode(PIN_SALT),
+						iterations: PIN_ITERATIONS,
+						hash: 'SHA-256',
+					},
+					keyMaterial,
+					256,
+				);
+				return toHex(bits);
+			}
+
+			function setAlbumCookie(hash) {
+				const maxAge = COOKIE_DAYS * 24 * 60 * 60;
+				const secure = location.protocol === 'https:' ? '; Secure' : '';
+				document.cookie =
+					COOKIE_NAME +
+					'=' +
+					encodeURIComponent(hash) +
+					'; Path=/; Max-Age=' +
+					maxAge +
+					'; SameSite=Lax' +
+					secure;
+			}
+
+			function clearAlbumCookie() {
+				const secure = location.protocol === 'https:' ? '; Secure' : '';
+				document.cookie = COOKIE_NAME + '=; Path=/; Max-Age=0; SameSite=Lax' + secure;
+			}
+
+			async function loadBackground() {
+				try {
+					const res = await fetch('/acceso/lista.json', { cache: 'no-store' });
+					if (!res.ok) return;
+					const list = await res.json();
+					if (!Array.isArray(list) || list.length === 0) return;
+					const name = list[Math.floor(Math.random() * list.length)];
+					if (typeof name !== 'string' || !name) return;
+
+					const img = new Image();
+					img.alt = '';
+					img.decoding = 'async';
+					img.fetchPriority = 'high';
+					img.src = '/acceso/' + encodeURIComponent(name);
+					img.onload = () => img.classList.add('is-ready');
+					img.onerror = () => img.remove();
+					bg.appendChild(img);
+				} catch {
+					/* Fondo liso si falta lista.json */
+				}
+			}
+
+			forgotToggle.addEventListener('click', () => showRecover());
+			recoverBack.addEventListener('click', () => showLogin());
+
+			recoverForm.addEventListener('submit', async (event) => {
+				event.preventDefault();
+				recoverError.textContent = '';
+				recoverOk.textContent = '';
+
+				const selected = recoverForm.querySelector('input[name="dest"]:checked');
+				const dest = selected ? selected.value.trim().toLowerCase() : '';
+				const typed = confirmEmail.value.trim().toLowerCase();
+
+				if (!ALLOWED_EMAILS.includes(dest)) {
+					recoverError.textContent = 'Elige un correo de la lista.';
+					return;
+				}
+				if (typed !== dest) {
+					recoverError.textContent = 'Escribe exactamente el mismo correo que elegiste.';
+					confirmEmail.focus();
+					return;
+				}
+
+				recoverSubmit.disabled = true;
+				recoverSubmit.textContent = 'Enviando…';
+
+				try {
+					const res = await fetch('/acceso/recuperar-pin.php', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						credentials: 'same-origin',
+						cache: 'no-store',
+						body: JSON.stringify({ email: dest, confirm: typed }),
+					});
+					const data = await res.json().catch(() => ({}));
+					if (!res.ok || !data.ok) {
+						recoverError.textContent =
+							(data && data.error) || 'No se pudo enviar. Inténtalo más tarde.';
+						return;
+					}
+					showLogin({
+						message: 'PIN enviado. Revisa tu correo (y spam) e introdúcelo arriba.',
+					});
+				} catch (err) {
+					console.error(err);
+					recoverError.textContent = 'No se pudo enviar. Inténtalo más tarde.';
+				} finally {
+					recoverSubmit.disabled = false;
+					recoverSubmit.textContent = 'Enviar PIN';
+				}
+			});
+
+			form.addEventListener('submit', async (event) => {
+				event.preventDefault();
+				errorEl.textContent = '';
+				loginHint.textContent = '';
+				const pin = pinInput.value.trim();
+				if (!pin) return;
+
+				submitBtn.disabled = true;
+				submitBtn.textContent = 'Verificando…';
+
+				try {
+					const hash = await hashPin(pin);
+					setAlbumCookie(hash);
+
+					const check = await fetch('/acceso-ok', {
+						method: 'GET',
+						credentials: 'same-origin',
+						cache: 'no-store',
+					});
+
+					if (check.status === 200) {
+						location.replace('/');
+						return;
+					}
+
+					clearAlbumCookie();
+					errorEl.textContent = 'Ese PIN no es correcto, inténtalo de nuevo';
+					pinInput.select();
+				} catch {
+					clearAlbumCookie();
+					errorEl.textContent = 'Ese PIN no es correcto, inténtalo de nuevo';
+				} finally {
+					submitBtn.disabled = false;
+					submitBtn.textContent = 'Entrar';
+				}
+			});
+
+			loadBackground();
+		</script>
+	</body>
+</html>

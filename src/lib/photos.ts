@@ -1,5 +1,6 @@
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { site } from '../config';
 
 export type GalleryPhoto = {
 	id: string;
@@ -102,15 +103,44 @@ async function toGalleryPhoto(
 	};
 }
 
-/** Fotos de un álbum (carpeta), ordenadas por nombre de archivo. */
-export async function getPhotosForAlbum(albumSlug: string): Promise<GalleryPhoto[]> {
-	const entries = sortByFilename(
+function entriesForAlbum(albumSlug: string): [string, { default: ImageMetadata }][] {
+	return sortByFilename(
 		Object.entries(allFotos).filter(([path]) => albumFromPath(path) === albumSlug),
 	);
+}
 
+/** Fotos de un álbum (carpeta), ordenadas por nombre de archivo. */
+export async function getPhotosForAlbum(albumSlug: string): Promise<GalleryPhoto[]> {
+	const entries = entriesForAlbum(albumSlug);
 	const photos: GalleryPhoto[] = [];
 	for (const [path, mod] of entries) {
 		photos.push(await toGalleryPhoto(path, mod.default, albumSlug));
 	}
 	return photos;
 }
+
+/** Conteo sin generar variantes (barato para la portada). */
+export function countPhotosForAlbum(albumSlug: string): number {
+	return entriesForAlbum(albumSlug).length;
+}
+
+/** Imagen de portada: solo la primera foto del primer álbum (una variante). */
+export async function getCoverImage(): Promise<{
+	src: string;
+	width: number;
+	height: number;
+} | null> {
+	for (const album of site.albums) {
+		const entries = entriesForAlbum(album.slug);
+		const first = entries[0];
+		if (!first) continue;
+		const photo = await toGalleryPhoto(first[0], first[1].default, album.slug);
+		return {
+			src: photo.viewer.src,
+			width: photo.viewer.width,
+			height: photo.viewer.height,
+		};
+	}
+	return null;
+}
+

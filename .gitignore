@@ -16,6 +16,11 @@ public/originales/
 src/assets/fotos/
 !src/assets/fotos/.gitkeep
 
+# Fotos públicas de la pantalla de acceso (personales; no subir a GitHub)
+fotos-acceso/
+!fotos-acceso/.gitkeep
+public/acceso/
+
 # logs
 npm-debug.log*
 yarn-debug.log*
@@ -26,6 +31,11 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+
+# Credenciales SMTP del PIN (nunca a GitHub)
+recuperar-pin.config.php
+public/recuperar-pin.config.php
+**/recuperar-pin.config.php
 
 # macOS-specific files
 .DS_Store

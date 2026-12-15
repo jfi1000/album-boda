@@ -1,43 +1,62 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import AlbumView from '../components/AlbumView.astro';
 import { site } from '../config';
+import { countPhotosForAlbum, getCoverImage } from '../lib/photos';
 
-const albums = site.albums;
-const singleAlbum = albums.length === 1 ? albums[0] : null;
+const cover = await getCoverImage();
+
+const cards = site.albums.map((album) => ({
+	...album,
+	count: countPhotosForAlbum(album.slug),
+}));
 ---
 
-{
-	singleAlbum ? (
-		<BaseLayout
-			title={`${singleAlbum.title} · ${site.title}`}
-			description={`${singleAlbum.title}. ${singleAlbum.credit}`}
-		>
-			<AlbumView album={singleAlbum} />
-		</BaseLayout>
-	) : (
-		<BaseLayout>
-			<main class="site-main">
-				<header class="album-hero album-hero--index">
-					<p class="album-hero__names">
-						{site.groom} & {site.bride}
-					</p>
-					<p class="album-hero__date">
-						<time datetime={site.dateISO}>{site.date}</time>
-					</p>
-					<h1 class="album-hero__title">Álbumes</h1>
-				</header>
-				<ul class="album-index">
-					{albums.map((album) => (
-						<li>
-							<a href={`/${album.slug}/`}>
-								<span class="album-index__title">{album.title}</span>
-								<span class="album-index__credit">{album.credit}</span>
-							</a>
-						</li>
-					))}
-				</ul>
-			</main>
-		</BaseLayout>
-	)
-}
+<BaseLayout>
+	<section class="hero" aria-label="Portada">
+		{
+			cover && (
+				<div class="hero__media" aria-hidden="true">
+					<img
+						src={cover.src}
+						width={cover.width}
+						height={cover.height}
+						alt=""
+						fetchpriority="high"
+						decoding="async"
+					/>
+					<div class="hero__veil" />
+				</div>
+			)
+		}
+		<div class="hero__content">
+			<h1 class="hero__names">{site.groom} & {site.bride}</h1>
+			<p class="hero__date">
+				<time datetime={site.dateISO}>{site.date}</time>
+			</p>
+			<a class="hero__cta" href={`/${cards[0]?.slug ?? site.albums[0].slug}/`}>Ver álbum</a>
+		</div>
+	</section>
+
+	<main class="site-main">
+		<div class="sections-intro">
+			<h2>Momentos</h2>
+			<p>Elige un álbum para recorrer las fotos. Puedes abrir cada imagen a pantalla completa y descargar el original.</p>
+		</div>
+		<div class="section-cards">
+			{
+				cards.map((album) => (
+					<a class="section-card" href={`/${album.slug}/`}>
+						<h3>{album.title}</h3>
+						<p>{album.description}</p>
+						{album.credit ? <span class="section-card__credit">{album.credit}</span> : null}
+						<span class="section-card__meta">
+							{album.count === 0
+								? 'Sin fotos aún'
+								: `${album.count} ${album.count === 1 ? 'foto' : 'fotos'}`}
+						</span>
+					</a>
+				))
+			}
+		</div>
+	</main>
+</BaseLayout>

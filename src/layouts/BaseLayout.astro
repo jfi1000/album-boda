@@ -9,7 +9,7 @@ interface Props {
 
 const { title = site.title, description = site.description } = Astro.props;
 const pageTitle = title === site.title ? title : `${title} · ${site.title}`;
-const showAlbumNav = site.albums.length > 1;
+const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
 ---
 
 <!doctype html>
@@ -29,28 +29,24 @@ const showAlbumNav = site.albums.length > 1;
 			rel="stylesheet"
 		/>
 	</head>
-	<body>
-		{
-			showAlbumNav && (
-				<header class="site-header">
-					<div class="site-header__inner">
-						<a class="site-brand" href="/">
-							{site.groom} & {site.bride}
-						</a>
-						<nav class="site-nav" aria-label="Álbumes">
-							{site.albums.map((album) => (
-								<a
-									href={`/${album.slug}/`}
-									aria-current={Astro.url.pathname.includes(`/${album.slug}`) ? 'page' : undefined}
-								>
-									{album.title}
-								</a>
-							))}
-						</nav>
-					</div>
-				</header>
-			)
-		}
+	<body class:list={[{ 'is-home': isHome }]}>
+		<header class="site-header">
+			<div class="site-header__inner">
+				<a class="site-brand" href="/">{site.groom} & {site.bride}</a>
+				<nav class="site-nav" aria-label="Álbumes">
+					{
+						site.albums.map((album) => (
+							<a
+								href={`/${album.slug}/`}
+								aria-current={Astro.url.pathname.includes(`/${album.slug}`) ? 'page' : undefined}
+							>
+								{album.title}
+							</a>
+						))
+					}
+				</nav>
+			</div>
+		</header>
 		<slot />
 		<footer class="site-footer">
 			<p>{site.groom} & {site.bride} · {site.date} · Álbum privado</p>

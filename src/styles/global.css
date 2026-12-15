@@ -126,7 +126,161 @@ h3 {
 	border-top: 1px solid var(--line);
 }
 
-/* Encabezado del álbum (portada + título en la misma página) */
+/* Portada con hero + tarjetas de álbum */
+.hero {
+	position: relative;
+	min-height: min(92vh, 56rem);
+	display: grid;
+	align-items: end;
+	color: #f7f5f2;
+	background: #2a3036;
+	overflow: hidden;
+}
+
+.hero__media {
+	position: absolute;
+	inset: 0;
+}
+
+.hero__media img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transform: scale(1.02);
+	animation: hero-in 1.4s ease-out both;
+}
+
+.hero__veil {
+	position: absolute;
+	inset: 0;
+	background:
+		linear-gradient(to top, rgba(18, 20, 22, 0.78) 0%, rgba(18, 20, 22, 0.28) 45%, rgba(18, 20, 22, 0.2) 100%);
+}
+
+.hero__content {
+	position: relative;
+	z-index: 1;
+	max-width: var(--max);
+	width: 100%;
+	margin: 0 auto;
+	padding: clamp(2rem, 8vh, 5rem) var(--space) clamp(2.5rem, 7vh, 4rem);
+	animation: rise 0.9s ease-out 0.15s both;
+}
+
+.hero__names {
+	font-family: var(--serif);
+	font-size: clamp(2.6rem, 8vw, 5.2rem);
+	font-weight: 500;
+	letter-spacing: 0.01em;
+	line-height: 0.95;
+	margin: 0 0 0.75rem;
+	text-wrap: balance;
+}
+
+.hero__date {
+	font-size: 0.95rem;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	opacity: 0.9;
+	margin: 0 0 1.75rem;
+}
+
+.hero__cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.7rem 1.15rem;
+	border: 1px solid rgba(247, 245, 242, 0.45);
+	background: rgba(247, 245, 242, 0.08);
+	color: #f7f5f2;
+	text-decoration: none;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	font-size: 0.78rem;
+	transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.hero__cta:hover {
+	color: #f7f5f2;
+	background: rgba(247, 245, 242, 0.16);
+	border-color: rgba(247, 245, 242, 0.75);
+}
+
+.sections-intro {
+	padding: clamp(2.5rem, 6vw, 4rem) 0 1rem;
+}
+
+.sections-intro h2 {
+	font-size: clamp(1.8rem, 4vw, 2.4rem);
+	margin-bottom: 0.4rem;
+}
+
+.sections-intro p {
+	margin: 0;
+	color: var(--ink-muted);
+	max-width: 36rem;
+}
+
+.section-cards {
+	display: grid;
+	gap: 1rem;
+	padding: 1.25rem 0 2rem;
+}
+
+@media (min-width: 720px) {
+	.section-cards {
+		grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+		gap: 1.25rem;
+	}
+}
+
+.section-card {
+	display: block;
+	padding: 1.35rem 1.25rem 1.4rem;
+	background: var(--bg-elevated);
+	border: 1px solid var(--line);
+	text-decoration: none;
+	transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.section-card:hover {
+	transform: translateY(-2px);
+	border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+	box-shadow: 0 10px 30px rgba(28, 27, 26, 0.06);
+	color: var(--ink);
+}
+
+.section-card h3 {
+	font-size: 1.45rem;
+	margin-bottom: 0.35rem;
+	text-wrap: balance;
+}
+
+.section-card p {
+	margin: 0;
+	color: var(--ink-muted);
+	font-size: 0.95rem;
+}
+
+.section-card__credit {
+	display: block;
+	margin-top: 0.75rem;
+	font-family: var(--serif);
+	font-style: italic;
+	font-size: 0.95rem;
+	color: var(--ink-muted);
+}
+
+.section-card__meta {
+	display: inline-block;
+	margin-top: 1rem;
+	font-size: 0.75rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--accent);
+}
+
+/* Encabezado dentro de cada álbum */
 .album-hero {
 	max-width: var(--max);
 	margin: 0 auto;
@@ -279,6 +433,17 @@ h3 {
 
 .pswp__button--download-original:hover {
 	opacity: 1;
+}
+
+@keyframes hero-in {
+	from {
+		opacity: 0.4;
+		transform: scale(1.06);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1.02);
+	}
 }
 
 @keyframes rise {

@@ -5,6 +5,7 @@
  * 2) Genera copias de trabajo en src/assets/fotos/<slug>/
  *    - corrige orientación EXIF
  *    - solo reduce si el lado largo supera 4000 px (calidad ≥ 95, sin submuestreo de croma)
+ *    - HEIC/HEIF → JPEG (Astro/navegador no sirven HEIC)
  *    - si no hace falta tocarlas, copia el archivo sin recodificar
  * 3) Omite destinos que ya existen
  *
@@ -13,6 +14,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import convert from 'heic-convert';
 import sharp from 'sharp';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -24,7 +26,16 @@ const ASSETS_ROOT = path.join(ROOT, 'src', 'assets', 'fotos');
 
 const MAX_LONG_SIDE = 4000;
 const CONCURRENCY = 2;
-const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff']);
+const IMAGE_EXT = new Set([
+	'.jpg',
+	'.jpeg',
+	'.png',
+	'.webp',
+	'.tif',
+	'.tiff',
+	'.heic',
+	'.heif',
+]);
 
 async function exists(filePath) {
 	try {
@@ -98,17 +109,59 @@ async function copyOriginal(src, dest) {
 	return 'copy';
 }
 
+function workDestFor(src, dest) {
+	const ext = path.extname(src).toLowerCase();
+	if (ext === '.tif' || ext === '.tiff') return dest.replace(/\.tif{1,2}$/i, '.jpg');
+	if (ext === '.heic' || ext === '.heif') return dest.replace(/\.hei[cf]$/i, '.jpg');
+	return dest;
+}
+
+function isJpegBuffer(buf) {
+	return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+}
+
+function isHeicContainer(buf) {
+	// ....ftyp....
+	return buf.length >= 12 && buf.toString('ascii', 4, 8) === 'ftyp';
+}
+
+async function heicToJpegBuffer(src) {
+	const inputBuffer = await fs.readFile(src);
+	// Algunos archivos llegan con extensión .HEIC pero son JPEG
+	if (isJpegBuffer(inputBuffer)) {
+		return inputBuffer;
+	}
+	if (!isHeicContainer(inputBuffer)) {
+		throw new Error('input buffer is not a HEIC image');
+	}
+	const outputBuffer = await convert({
+		buffer: inputBuffer,
+		format: 'JPEG',
+		quality: 0.95,
+	});
+	return Buffer.from(outputBuffer);
+}
+
 /**
  * Copia de trabajo para Astro: orientar EXIF y, si hace falta, reducir.
- * Sin re-encode si ya está bien orientada y ≤ 4000 px.
+ * Sin re-encode si ya está bien orientada y ≤ 4000 px (excepto HEIC/TIFF).
  */
 async function prepareWorkCopy(src, dest) {
-	if (await exists(dest)) {
+	const outDest = workDestFor(src, dest);
+	if (await exists(outDest)) {
 		return 'skip';
 	}
-	await ensureDir(path.dirname(dest));
+	await ensureDir(path.dirname(outDest));
 
-	const meta = await sharp(src, { failOn: 'none' }).metadata();
+	const ext = path.extname(src).toLowerCase();
+	const isHeic = ext === '.heic' || ext === '.heif';
+
+	let input = src;
+	if (isHeic) {
+		input = await heicToJpegBuffer(src);
+	}
+
+	const meta = await sharp(input, { failOn: 'none' }).metadata();
 	const orientation = meta.orientation ?? 1;
 	const needsOrient = orientation !== 1;
 	const width = meta.width ?? 0;
@@ -116,12 +169,12 @@ async function prepareWorkCopy(src, dest) {
 	const longSide = Math.max(width, height);
 	const needsResize = longSide > MAX_LONG_SIDE;
 
-	if (!needsOrient && !needsResize) {
-		await fs.copyFile(src, dest);
+	if (!isHeic && ext !== '.tif' && ext !== '.tiff' && !needsOrient && !needsResize) {
+		await fs.copyFile(src, outDest);
 		return 'copy';
 	}
 
-	let pipeline = sharp(src, { failOn: 'none' }).rotate(); // aplica EXIF y la elimina
+	let pipeline = sharp(input, { failOn: 'none' }).rotate();
 
 	if (needsResize) {
 		pipeline = pipeline.resize({
@@ -132,17 +185,12 @@ async function prepareWorkCopy(src, dest) {
 		});
 	}
 
-	const ext = path.extname(src).toLowerCase();
-	if (ext === '.png') {
-		await pipeline.png({ compressionLevel: 6 }).toFile(dest);
-	} else if (ext === '.webp') {
-		await pipeline.webp({ quality: 95 }).toFile(dest);
-	} else if (ext === '.tif' || ext === '.tiff') {
-		// Astro/web: convertir TIFF grandes a JPEG de alta calidad
-		const out = dest.replace(/\.tif{1,2}$/i, '.jpg');
-		await pipeline.jpeg({ quality: 95, chromaSubsampling: '4:4:4', mozjpeg: true }).toFile(out);
+	if (ext === '.png' && !isHeic) {
+		await pipeline.png({ compressionLevel: 6 }).toFile(outDest);
+	} else if (ext === '.webp' && !isHeic) {
+		await pipeline.webp({ quality: 95 }).toFile(outDest);
 	} else {
-		await pipeline.jpeg({ quality: 95, chromaSubsampling: '4:4:4', mozjpeg: true }).toFile(dest);
+		await pipeline.jpeg({ quality: 95, chromaSubsampling: '4:4:4', mozjpeg: true }).toFile(outDest);
 	}
 
 	return needsResize ? 'resize' : 'orient';
@@ -158,7 +206,10 @@ async function main() {
 	console.log(`Álbumes: ${albums.join(', ')}`);
 	console.log(`Concurrencia: ${CONCURRENCY}`);
 
-	let stats = { originals: { copy: 0, skip: 0 }, work: { copy: 0, orient: 0, resize: 0, skip: 0 } };
+	let stats = {
+		originals: { copy: 0, skip: 0 },
+		work: { copy: 0, orient: 0, resize: 0, skip: 0, error: 0 },
+	};
 
 	for (const album of albums) {
 		const srcDir = path.join(SOURCE_ROOT, album);
@@ -170,15 +221,25 @@ async function main() {
 			const publicDest = path.join(PUBLIC_ROOT, album, filename);
 			const assetDest = path.join(ASSETS_ROOT, album, filename);
 
-			const o = await copyOriginal(src, publicDest);
-			stats.originals[o] += 1;
+			try {
+				const o = await copyOriginal(src, publicDest);
+				stats.originals[o] += 1;
 
-			const w = await prepareWorkCopy(src, assetDest);
-			stats.work[w] += 1;
+				const w = await prepareWorkCopy(src, assetDest);
+				stats.work[w] += 1;
 
-			const mark =
-				o === 'skip' && w === 'skip' ? '·' : o === 'copy' || w === 'copy' || w === 'orient' || w === 'resize' ? '✓' : '?';
-			console.log(`  ${mark} ${filename}  (original:${o}, trabajo:${w})`);
+				const mark =
+					o === 'skip' && w === 'skip'
+						? '·'
+						: o === 'copy' || w === 'copy' || w === 'orient' || w === 'resize'
+							? '✓'
+							: '?';
+				console.log(`  ${mark} ${filename}  (original:${o}, trabajo:${w})`);
+			} catch (err) {
+				stats.work.error += 1;
+				const msg = err instanceof Error ? err.message : String(err);
+				console.error(`  ✗ ${filename}  (${msg.split('\n')[0]})`);
+			}
 		});
 	}
 
@@ -187,7 +248,7 @@ async function main() {
 		`  Originales → public/originales: ${stats.originals.copy} copiados, ${stats.originals.skip} omitidos`,
 	);
 	console.log(
-		`  Trabajo → src/assets/fotos: ${stats.work.copy} copiados, ${stats.work.orient} orientados, ${stats.work.resize} reducidos, ${stats.work.skip} omitidos`,
+		`  Trabajo → src/assets/fotos: ${stats.work.copy} copiados, ${stats.work.orient} orientados, ${stats.work.resize} reducidos, ${stats.work.skip} omitidos, ${stats.work.error} errores`,
 	);
 }
 
