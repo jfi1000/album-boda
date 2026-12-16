@@ -43,6 +43,9 @@ public/recuperar-pin.config.php
 access.local.json
 public/.htaccess
 
+# Paquetes de despliegue locales
+*.tar.gz
+
 # macOS-specific files
 .DS_Store
 
