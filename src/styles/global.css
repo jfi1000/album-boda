@@ -92,6 +92,14 @@ h3 {
 	gap: 1rem;
 }
 
+.site-header__end {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.85rem 1.25rem;
+}
+
 .site-brand {
 	font-family: var(--serif);
 	font-size: 1.15rem;
@@ -118,6 +126,33 @@ h3 {
 .site-nav a[aria-current='page'],
 .site-nav a:hover {
 	color: var(--ink);
+}
+
+.site-exit {
+	appearance: none;
+	border: 0;
+	background: transparent;
+	padding: 0;
+	margin: 0;
+	font: inherit;
+	font-size: 0.72rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+	cursor: pointer;
+	opacity: 0.72;
+	transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.site-exit:hover,
+.site-exit:focus-visible {
+	color: var(--ink);
+	opacity: 1;
+}
+
+.site-exit:focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: 3px;
 }
 
 .site-main {

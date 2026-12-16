@@ -37,19 +37,24 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
 		<header class="site-header">
 			<div class="site-header__inner">
 				<a class="site-brand" href="/" data-home-link>{site.groom} & {site.bride}</a>
-				<nav class="site-nav" aria-label="Álbumes">
-					{
-						site.albums.map((album) => (
-							<a
-								href={`/${album.slug}/`}
-								data-album-slug={album.slug}
-								aria-current={Astro.url.pathname.includes(`/${album.slug}`) ? 'page' : undefined}
-							>
-								{album.title}
-							</a>
-						))
-					}
-				</nav>
+				<div class="site-header__end">
+					<nav class="site-nav" aria-label="Álbumes">
+						{
+							site.albums.map((album) => (
+								<a
+									href={`/${album.slug}/`}
+									data-album-slug={album.slug}
+									aria-current={Astro.url.pathname.includes(`/${album.slug}`) ? 'page' : undefined}
+								>
+									{album.title}
+								</a>
+							))
+						}
+					</nav>
+					<button type="button" class="site-exit" id="site-exit" aria-label="Cerrar sesión del álbum">
+						Salir
+					</button>
+				</div>
 			</div>
 		</header>
 		<slot />
@@ -99,6 +104,15 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
 				}
 
 				showAvisoPermiso();
+
+				var exitBtn = document.getElementById('site-exit');
+				if (exitBtn) {
+					exitBtn.addEventListener('click', function () {
+						var secure = location.protocol === 'https:' ? '; Secure' : '';
+						document.cookie = 'album=; Path=/; Max-Age=0; SameSite=Lax' + secure;
+						location.replace('/acceso.html');
+					});
+				}
 
 				var isLocal =
 					location.hostname === 'localhost' ||

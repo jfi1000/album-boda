@@ -134,10 +134,15 @@
 				border: 1px solid rgba(247, 245, 242, 0.28);
 				background: rgba(0, 0, 0, 0.28);
 				color: var(--ink);
+				caret-color: var(--ink);
 				font: inherit;
 				font-size: 1.05rem;
 				text-align: center;
 				outline: none;
+				color-scheme: dark;
+				box-shadow: none;
+				-webkit-appearance: none;
+				appearance: none;
 			}
 
 			.panel__pin {
@@ -159,7 +164,24 @@
 			.panel__pin:focus,
 			.panel__email:focus {
 				border-color: rgba(247, 245, 242, 0.55);
+				background: rgba(0, 0, 0, 0.36);
 				box-shadow: 0 0 0 3px rgba(247, 245, 242, 0.12);
+			}
+
+			/* Chrome/Edge: el autofill pinta el input de azul sólido; mantener el glass */
+			.panel__pin:-webkit-autofill,
+			.panel__pin:-webkit-autofill:hover,
+			.panel__pin:-webkit-autofill:focus,
+			.panel__pin:-webkit-autofill:active,
+			.panel__email:-webkit-autofill,
+			.panel__email:-webkit-autofill:hover,
+			.panel__email:-webkit-autofill:focus,
+			.panel__email:-webkit-autofill:active {
+				-webkit-text-fill-color: var(--ink) !important;
+				caret-color: var(--ink);
+				border-color: rgba(247, 245, 242, 0.28);
+				box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.42) inset !important;
+				transition: background-color 99999s ease-out;
 			}
 
 			.panel__error {
