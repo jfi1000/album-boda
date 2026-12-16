@@ -59,26 +59,11 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
 
 		<script is:inline>
 			(function () {
-				var OWNER_HASH = 'f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb';
-				var GUEST_HASH = 'feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a';
 				var meta = document.querySelector('meta[name="album-guest-slug"]');
 				var guestSlug = (meta && meta.getAttribute('content')) || 'oficial';
 				var guestAlbumHref = '/' + guestSlug + '/';
 
-				function readCookie(name) {
-					var parts = ('; ' + document.cookie).split('; ');
-					for (var i = 0; i < parts.length; i++) {
-						if (parts[i].indexOf(name + '=') === 0) {
-							return decodeURIComponent(parts[i].slice(name.length + 1));
-						}
-					}
-					return '';
-				}
-
-				var hash = readCookie('album');
-				var isGuest = hash === GUEST_HASH;
-
-				if (isGuest) {
+				function applyGuestUi() {
 					document.body.classList.add('is-guest');
 					var brand = document.querySelector('[data-home-link]');
 					if (brand) brand.setAttribute('href', guestAlbumHref);
@@ -97,8 +82,9 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
 					});
 				}
 
-				var params = new URLSearchParams(location.search);
-				if (params.get('aviso') === 'permiso') {
+				function showAvisoPermiso() {
+					var params = new URLSearchParams(location.search);
+					if (params.get('aviso') !== 'permiso') return;
 					var banner = document.getElementById('guest-aviso');
 					if (banner) {
 						banner.hidden = false;
@@ -111,6 +97,26 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
 						location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
 					history.replaceState(null, '', next);
 				}
+
+				showAvisoPermiso();
+
+				var isLocal =
+					location.hostname === 'localhost' ||
+					location.hostname === '127.0.0.1' ||
+					location.hostname === '[::1]';
+				if (isLocal) return;
+
+				fetch('/acceso-rol', { credentials: 'same-origin', cache: 'no-store' })
+					.then(function (res) {
+						if (!res.ok) return null;
+						return res.json();
+					})
+					.then(function (data) {
+						if (data && data.role === 'guest') applyGuestUi();
+					})
+					.catch(function () {
+						/* sin rol: el .htaccess redirige si falta cookie */
+					});
 			})();
 		</script>
 	</body>

@@ -2,11 +2,14 @@
 /**
  * Copia este archivo a:
  *   /home/boda.xalapasoft.app/recuperar-pin.config.php
- * (fuera de public_html) y rellena smtp_pass.
+ * (fuera de public_html) y rellena pin + smtp_pass.
  * NO lo subas a GitHub.
+ *
+ * `pin` = PIN de dueños (el que se envía por correo).
+ * El PIN invitado NO va aquí.
  */
 return [
-	'pin' => '0810',
+	'pin' => 'CAMBIAR_PIN_DUENO',
 	'from_email' => 'pin@boda.xalapasoft.app',
 	'from_name' => 'Álbum José Luis & Paola',
 	'allowed_emails' => [

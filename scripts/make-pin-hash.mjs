@@ -1,30 +1,25 @@
 /**
- * Genera el hash PBKDF2 del PIN (mismo algoritmo que public/acceso.html)
- * y fragmentos listos para .htaccess / Nginx.
+ * @deprecated Usa `npm run make-access-config` con access.local.json.
+ * Este script solo calcula un hash en memoria para depuración local;
+ * no escribe archivos y no imprime el hash completo a propósito.
  *
- * Uso:
- *   node scripts/make-pin-hash.mjs 0810
- *   node scripts/make-pin-hash.mjs 2408 --role=guest
- *
- * IMPORTANTE: PIN_SALT y PIN_ITERATIONS deben coincidir con acceso.html.
+ * Uso: node scripts/make-pin-hash.mjs <PIN>
  */
 import { webcrypto } from 'node:crypto';
 
-/** Debe coincidir con public/acceso.html */
 const PIN_SALT = 'album-boda-jf-paola-2021-acceso-v1';
 const PIN_ITERATIONS = 100000;
 
 const pin = process.argv[2];
-const roleArg = process.argv.find((a) => a.startsWith('--role='));
-const role = roleArg ? roleArg.split('=')[1] : 'owner';
-
 if (!pin) {
-	console.error('Uso: node scripts/make-pin-hash.mjs <PIN> [--role=owner|guest]');
+	console.error('Uso: node scripts/make-pin-hash.mjs <PIN>');
+	console.error('Preferible: access.local.json (PINs ≥ 8 caracteres) + npm run make-access-config');
 	process.exit(1);
 }
 
-function toHex(buffer) {
-	return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
+if (pin.length < 4) {
+	console.error('El PIN debe tener al menos 4 caracteres.');
+	process.exit(1);
 }
 
 async function hashPin(value) {
@@ -42,20 +37,9 @@ async function hashPin(value) {
 		keyMaterial,
 		256,
 	);
-	return toHex(bits);
+	return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 const hash = await hashPin(pin);
-
-console.log(`Rol: ${role}`);
-console.log('Hash (cookie album):');
-console.log(hash);
-console.log('');
-console.log('Actualiza public/acceso.html (OWNER_HASH o GUEST_HASH) y public/.htaccess.');
-console.log('');
-console.log(`Salt: ${PIN_SALT}`);
-console.log(`Iteraciones: ${PIN_ITERATIONS}`);
-if (role === 'guest') {
-	console.log('Invitado: solo /oficial/ (ver reglas en .htaccess). No va en recuperar-pin.config.php.');
-}
-console.log('Nota: cambiar el hash invalida las cookies anteriores (habrá que volver a introducir el PIN).');
+console.log(`OK (${hash.length} hex chars). No se muestra el valor.`);
+console.log('Para generar dist/.htaccess: npm run make-access-config');

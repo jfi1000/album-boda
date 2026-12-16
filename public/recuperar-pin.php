@@ -2,6 +2,11 @@
 /**
  * Recuperación de PIN por correo (CyberPanel / PHP).
  * Público (sin cookie). Credenciales en recuperar-pin.config.php (fuera de Git).
+ *
+ * - La respuesta JSON nunca incluye el PIN ni hashes.
+ * - Los destinatarios salen solo de allowed_emails del config del servidor.
+ * - El cliente solo demuestra conocer un correo autorizado; el envío va a
+ *   todos los correos de allowed_emails.
  */
 declare(strict_types=1);
 
@@ -16,7 +21,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $config = null;
-// Soporta el script en public_html/ o en public_html/acceso/
 $configCandidates = [
 	dirname(__DIR__, 2) . '/recuperar-pin.config.php',
 	dirname(__DIR__) . '/recuperar-pin.config.php',
@@ -35,7 +39,11 @@ if (!is_array($config)) {
 	exit;
 }
 
-$allowed = $config['allowed_emails'] ?? [];
+$allowed = array_values(
+	array_unique(
+		array_map('strtolower', array_map('trim', $config['allowed_emails'] ?? [])),
+	),
+);
 $pin = (string) ($config['pin'] ?? '');
 $from = (string) ($config['from_email'] ?? '');
 $fromName = (string) ($config['from_name'] ?? 'Álbum de bodas');
@@ -47,22 +55,16 @@ if (!is_array($data)) {
 	$data = $_POST;
 }
 
-$dest = strtolower(trim((string) ($data['email'] ?? '')));
-$confirm = strtolower(trim((string) ($data['confirm'] ?? $data['email'] ?? '')));
+// El cliente solo aporta una prueba de conocimiento (correo de dueño).
+$proof = strtolower(trim((string) ($data['confirm'] ?? $data['email'] ?? '')));
 
-if ($dest === '' || $confirm === '' || $dest !== $confirm) {
+if ($proof === '' || !in_array($proof, $allowed, true)) {
 	http_response_code(400);
-	echo json_encode(['ok' => false, 'error' => 'Escribe exactamente el mismo correo que elegiste.']);
+	echo json_encode(['ok' => false, 'error' => 'No se pudo completar la solicitud.']);
 	exit;
 }
 
-if (!in_array($dest, array_map('strtolower', $allowed), true)) {
-	http_response_code(400);
-	echo json_encode(['ok' => false, 'error' => 'Ese correo no está autorizado.']);
-	exit;
-}
-
-if ($pin === '' || $from === '') {
+if ($pin === '' || $from === '' || $allowed === []) {
 	http_response_code(503);
 	echo json_encode(['ok' => false, 'error' => 'Configuración incompleta']);
 	exit;
@@ -78,28 +80,37 @@ if (is_readable($rateFile)) {
 		$rates = $decoded;
 	}
 }
-$key = hash('sha256', $ip . '|' . $dest);
-$last = (int) ($rates[$key] ?? 0);
-if ($last > 0 && ($now - $last) < $cooldown) {
-	$mins = (int) ceil(($cooldown - ($now - $last)) / 60);
-	http_response_code(429);
-	echo json_encode(['ok' => false, 'error' => "Espera {$mins} min antes de solicitar otro envío."]);
-	exit;
+
+$ipKey = 'ip:' . hash('sha256', $ip);
+$proofKey = 'mail:' . hash('sha256', $proof);
+foreach ([$ipKey, $proofKey] as $key) {
+	$last = (int) ($rates[$key] ?? 0);
+	if ($last > 0 && ($now - $last) < $cooldown) {
+		$mins = (int) ceil(($cooldown - ($now - $last)) / 60);
+		http_response_code(429);
+		echo json_encode(['ok' => false, 'error' => "Espera {$mins} min antes de solicitar otro envío."]);
+		exit;
+	}
 }
 
 $subject = 'PIN del álbum José Luis & Paola Suarez';
-$body = "Hola,\n\nEl PIN de acceso al álbum es: {$pin}\n\nSi no pediste este correo, puedes ignorarlo.\n";
+$body = "Hola,\n\nEl PIN de acceso al álbum (cuenta dueños) es el que tienes registrado.\n\n"
+	. "PIN: {$pin}\n\n"
+	. "Si no pediste este correo, puedes ignorarlo.\n";
 
 try {
-	sendPinMail($config, $dest, $subject, $body, $from, $fromName);
+	// Destinatarios: únicamente la lista del servidor, no la elegida por el cliente.
+	foreach ($allowed as $to) {
+		sendPinMail($config, $to, $subject, $body, $from, $fromName);
+	}
 } catch (Throwable $e) {
 	http_response_code(500);
 	echo json_encode(['ok' => false, 'error' => 'No se pudo enviar. Inténtalo más tarde.']);
 	exit;
 }
 
-$rates[$key] = $now;
-// Limpia entradas viejas (> 1 día)
+$rates[$ipKey] = $now;
+$rates[$proofKey] = $now;
 foreach ($rates as $k => $ts) {
 	if (($now - (int) $ts) > 86400) {
 		unset($rates[$k]);
@@ -109,9 +120,6 @@ foreach ($rates as $k => $ts) {
 
 echo json_encode(['ok' => true]);
 
-/**
- * Envío con mail() de PHP (Postfix / CyberPanel). Suficiente en este VPS.
- */
 function sendPinMail(array $config, string $to, string $subject, string $body, string $from, string $fromName): void
 {
 	$encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
@@ -125,6 +133,6 @@ function sendPinMail(array $config, string $to, string $subject, string $body, s
 	];
 	$ok = @mail($to, $encodedSubject, $body, implode("\r\n", $headers), '-f' . $from);
 	if (!$ok) {
-		throw new RuntimeException('mail() failed');
+		throw new RuntimeException('mail failed');
 	}
 }

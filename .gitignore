@@ -39,6 +39,10 @@ recuperar-pin.config.php
 public/recuperar-pin.config.php
 **/recuperar-pin.config.php
 
+# PINs locales y .htaccess generado (nunca a GitHub)
+access.local.json
+public/.htaccess
+
 # macOS-specific files
 .DS_Store
 

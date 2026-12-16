@@ -7,11 +7,12 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/make-access-config.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "prepare-photos": "node scripts/prepare-photos.mjs",
     "prepare-acceso": "node scripts/prepare-acceso.mjs",
+    "make-access-config": "node scripts/make-access-config.mjs",
     "make-pin-hash": "node scripts/make-pin-hash.mjs",
     "placeholders": "node scripts/generate-placeholders.mjs"
   },

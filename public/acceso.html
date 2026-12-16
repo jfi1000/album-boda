@@ -343,11 +343,12 @@
 							id="pin"
 							name="pin"
 							type="password"
-							inputmode="numeric"
+							inputmode="text"
 							autocomplete="off"
 							autocapitalize="off"
 							spellcheck="false"
 							placeholder="PIN"
+							minlength="4"
 							required
 							autofocus
 						/>
@@ -363,7 +364,7 @@
 
 				<section class="recover" id="recover" hidden>
 					<h2 class="recover__title">Recuperar PIN</h2>
-					<p class="recover__hint">Elige a quién enviarlo y escribe el correo completo para confirmar.</p>
+					<p class="recover__hint">Demuestra que conoces un correo de dueños escribiéndolo completo. El PIN se envía a los correos autorizados del servidor.</p>
 
 					<form id="recoverForm" autocomplete="off">
 						<div class="recover__choices" role="radiogroup" aria-label="Correo de destino">
@@ -408,16 +409,12 @@
 			const COOKIE_NAME = 'album';
 			const COOKIE_DAYS = 30;
 
-			/** Hashes PBKDF2 (mismo salt/iteraciones). Generar con: node scripts/make-pin-hash.mjs <PIN> */
-			const OWNER_HASH = 'f5f11d309b37bf6e2521afc8411d30302c1454dde6d3ea862a0f74f5d1792deb';
-			/** PIN invitado 2408 — solo álbum oficial */
-			const GUEST_HASH = 'feeb06fbdd4468a79276abac632dffc9d2e44880c42dbe27bd62d6741f46485a';
+			/** Destinos solo para la UI; el servidor decide a quién envía de verdad. */
+			const ALLOWED_EMAILS = ['suarezbn.paola@gmail.com', 'jf.izaguirre@gmail.com'];
 			const GUEST_HOME = '/oficial/';
 
-			const ALLOWED_EMAILS = ['suarezbn.paola@gmail.com', 'jf.izaguirre@gmail.com'];
-
 			/**
-			 * En npm run dev no hay Nginx: omite la pantalla de acceso en localhost.
+			 * En npm run dev no hay LiteSpeed/.htaccess: omite la pantalla en localhost.
 			 * Pon false si quieres probar el formulario del PIN en local.
 			 * También puedes forzar el bypass con ?dev=1 o desactivarlo con ?pin=1.
 			 */
@@ -579,7 +576,7 @@
 						return;
 					}
 					showLogin({
-						message: 'PIN enviado. Revisa tu correo (y spam) e introdúcelo arriba.',
+						message: 'Si el correo es válido, el PIN de dueños ya se envió. Revisa bandeja y spam.',
 					});
 				} catch (err) {
 					console.error(err);
@@ -610,14 +607,27 @@
 						cache: 'no-store',
 					});
 
-					if (check.status === 200) {
-						location.replace(hash === GUEST_HASH ? GUEST_HOME : '/');
+					if (check.status !== 200) {
+						clearAlbumCookie();
+						errorEl.textContent = 'Ese PIN no es correcto, inténtalo de nuevo';
+						pinInput.select();
 						return;
 					}
 
-					clearAlbumCookie();
-					errorEl.textContent = 'Ese PIN no es correcto, inténtalo de nuevo';
-					pinInput.select();
+					const rolRes = await fetch('/acceso-rol', {
+						method: 'GET',
+						credentials: 'same-origin',
+						cache: 'no-store',
+					});
+					if (!rolRes.ok) {
+						clearAlbumCookie();
+						errorEl.textContent = 'Ese PIN no es correcto, inténtalo de nuevo';
+						pinInput.select();
+						return;
+					}
+					const rolData = await rolRes.json().catch(() => ({}));
+					const role = rolData && rolData.role;
+					location.replace(role === 'guest' ? GUEST_HOME : '/');
 				} catch {
 					clearAlbumCookie();
 					errorEl.textContent = 'Ese PIN no es correcto, inténtalo de nuevo';

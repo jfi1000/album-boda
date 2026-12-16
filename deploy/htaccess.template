@@ -1,0 +1,76 @@
+# OpenLiteSpeed / CyberPanel — acceso por cookie PIN
+# Generado por: npm run make-access-config (no editar a mano; no versionar)
+RewriteEngine On
+
+# LiteSpeed Cache: no guardar respuestas del álbum protegido
+RewriteCond %{REQUEST_URI} !^/acceso\.html$
+RewriteCond %{REQUEST_URI} !^/acceso/
+RewriteCond %{REQUEST_URI} !^/robots\.txt$
+RewriteCond %{REQUEST_URI} !^/favicon\.(ico|svg)$
+RewriteRule .* - [E=Cache-Control:no-cache]
+
+# Cabecera anti-caché en álbum / acceso-ok / acceso-rol (no en login público ni /acceso/)
+<IfModule mod_setenvif.c>
+	SetEnvIf Request_URI "^/(acceso\.html|acceso/|robots\.txt|favicon\.(ico|svg))" ALBUM_PUBLIC=1
+</IfModule>
+<IfModule mod_headers.c>
+	Header always set Cache-Control "private, no-store" env=!ALBUM_PUBLIC
+</IfModule>
+
+# --- Rutas públicas (sin cookie): /acceso.html, /acceso/, robots, favicon, recuperar-pin ---
+
+# /acceso-ok: NO es un archivo estático. 401 sin cookie válida;
+# con cookie válida reescribe a /auth/ok.json (solo la ruta /acceso-ok valida el PIN).
+RewriteCond %{REQUEST_URI} ^/acceso-ok$
+RewriteCond %{HTTP_COOKIE} !(^|;\s*)album=(HASH_DUENO_AQUI|HASH_INVITADO_AQUI)([;]|$)
+RewriteRule ^ - [R=401,L]
+
+RewriteCond %{REQUEST_URI} ^/acceso-ok$
+RewriteCond %{HTTP_COOKIE} (^|;\s*)album=(HASH_DUENO_AQUI|HASH_INVITADO_AQUI)([;]|$)
+RewriteRule ^ /auth/ok.json [L]
+
+# /acceso-rol: el servidor decide el rol según la cookie (JSON sin secretos)
+RewriteCond %{REQUEST_URI} ^/acceso-rol$
+RewriteCond %{HTTP_COOKIE} (^|;\s*)album=HASH_DUENO_AQUI([;]|$)
+RewriteRule ^ /auth/owner.json [L]
+
+RewriteCond %{REQUEST_URI} ^/acceso-rol$
+RewriteCond %{HTTP_COOKIE} (^|;\s*)album=HASH_INVITADO_AQUI([;]|$)
+RewriteRule ^ /auth/guest.json [L]
+
+RewriteCond %{REQUEST_URI} ^/acceso-rol$
+RewriteRule ^ - [R=401,L]
+
+# Invitado: la portada va directo al álbum oficial
+RewriteCond %{HTTP_COOKIE} (^|;\s*)album=HASH_INVITADO_AQUI([;]|$)
+RewriteRule ^$ /oficial/ [R=302,L]
+
+RewriteCond %{HTTP_COOKIE} (^|;\s*)album=HASH_INVITADO_AQUI([;]|$)
+RewriteRule ^index\.html$ /oficial/ [R=302,L]
+
+# Invitado: fuera de oficial → aviso de permiso
+# (HTML de otros álbumes, /originales/<otro>/, /videos/<otro>/, etc.)
+RewriteCond %{HTTP_COOKIE} (^|;\s*)album=HASH_INVITADO_AQUI([;]|$)
+RewriteCond %{REQUEST_URI} !^/oficial(/|$)
+RewriteCond %{REQUEST_URI} !^/originales/oficial(/|$)
+RewriteCond %{REQUEST_URI} !^/_astro/
+RewriteCond %{REQUEST_URI} !^/auth/
+RewriteCond %{REQUEST_URI} !^/acceso\.html$
+RewriteCond %{REQUEST_URI} !^/acceso/
+RewriteCond %{REQUEST_URI} !^/recuperar-pin\.php$
+RewriteCond %{REQUEST_URI} !^/robots\.txt$
+RewriteCond %{REQUEST_URI} !^/favicon\.(ico|svg)$
+RewriteCond %{REQUEST_URI} !^/acceso-ok$
+RewriteCond %{REQUEST_URI} !^/acceso-rol$
+RewriteRule ^ /oficial/?aviso=permiso [R=302,L]
+
+# Resto del sitio (incl. /originales/, /_astro/, /videos/, HTML de álbumes):
+# exige cookie. Públicos: acceso.html, /acceso/, robots, favicon, recuperar-pin.php.
+RewriteCond %{REQUEST_URI} !^/acceso\.html$
+RewriteCond %{REQUEST_URI} !^/acceso/
+RewriteCond %{REQUEST_URI} !^/auth/
+RewriteCond %{REQUEST_URI} !^/recuperar-pin\.php$
+RewriteCond %{REQUEST_URI} !^/robots\.txt$
+RewriteCond %{REQUEST_URI} !^/favicon\.(ico|svg)$
+RewriteCond %{HTTP_COOKIE} !(^|;\s*)album=(HASH_DUENO_AQUI|HASH_INVITADO_AQUI)([;]|$)
+RewriteRule ^ /acceso.html [R=302,L]

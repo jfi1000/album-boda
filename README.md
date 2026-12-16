@@ -1,108 +1,92 @@
 # Álbum de bodas (Astro + PhotoSwipe)
 
-Sitio **100 % estático**: se compila en tu PC y el VPS solo sirve la carpeta `dist/` con Nginx (sin Node en producción).
+Sitio **100 % estático**: se compila en tu PC y el VPS (CyberPanel + **OpenLiteSpeed**) solo sirve `dist/`. Sin Node en producción.
 
 - Novios, fecha y álbumes: `src/config.ts`
-- Primera versión: un solo álbum (`oficial`) en la home (encabezado + cuadrícula)
-- Acceso por **PIN** (`public/acceso.html` + cookie verificada en Nginx). Sin `auth_basic`.
-- Visor: PhotoSwipe v5 (swipe, zoom, teclado, contador, descarga del original)
-- Imágenes: dos variantes WebP (miniatura ~800 px / visor ≤ 3200 px); originales intactos en `/originales/`
+- Acceso por **PIN** + cookie `album` comprobada en **`.htaccess`** (LiteSpeed entiende reglas tipo Apache)
+- PIN **dueños** (sitio completo) y PIN **invitado** (solo `guestAlbumSlug`, p. ej. `oficial`)
+- SSL: lo gestiona **cPanel / AutoSSL**
+- Visor: PhotoSwipe v5; videos largos en pestaña aparte cuando existan
 
 ## Requisitos
 
-- Node.js **≥ 22.23.4** (recomendado: LTS actual)
+- Node.js **≥ 22.23.4**
 - npm
+- `access.local.json` (no va a Git) con los PINs
 
-## Cómo agregar fotos del álbum
+## Configurar PINs
 
-1. Coloca los archivos originales en:
+Los hashes **no** van en el repo ni en el JavaScript del navegador. El cliente calcula el hash de lo escrito, guarda la cookie y pregunta al servidor (`/acceso-ok`, `/acceso-rol`). El **rol** lo decide LiteSpeed según la cookie.
 
-   ```text
-   fotos-originales/<slug>/
-   ```
+En `.htaccess` no hay límite de intentos: conviene un PIN largo; el mínimo técnico es 4 caracteres.
 
-   Álbum inicial: `oficial` → `fotos-originales/oficial/`.
-
-2. Prepara copias (concurrencia limitada, omite lo que ya exista):
+1. Copia el ejemplo y pon PINs reales:
 
    ```bash
-   npm run prepare-photos
+   cp access.local.example.json access.local.json
    ```
 
-   El script:
+2. Genera `dist/.htaccess` desde la plantilla versionada `deploy/htaccess.template`:
 
-   - copia cada original **tal cual** a `public/originales/<slug>/` (descarga desde el visor);
-   - genera copias de trabajo en `src/assets/fotos/<slug>/` (corrige EXIF; solo reduce si el lado largo supera 4000 px, calidad ≥ 95).
+   ```bash
+   npm run make-access-config
+   ```
 
-3. Compila:
+3. Compila (al final del build se regenera el `.htaccess`):
 
    ```bash
    npm run build
    ```
 
-### Añadir otro álbum más adelante
+4. Sube `dist/` al `public_html` del sitio.
 
-1. Crea `fotos-originales/<nuevo-slug>/` con las fotos.
-2. Añade un elemento en `site.albums` dentro de `src/config.ts` (`slug`, `title`, `credit`).
-3. `npm run prepare-photos` y `npm run build`.
+### Cambiar un PIN
 
-Con más de un álbum, la home pasa a ser un índice y cada álbum vive en `/<slug>/`.
+1. Edita `access.local.json`.
+2. `npm run build`
+3. Sube `dist/` (como mínimo el `.htaccess` nuevo).
+4. Si usas recuperación por correo, actualiza `pin` en `recuperar-pin.config.php` del VPS (solo el PIN de **dueños**).
 
-## Acceso con PIN (producción)
+Cambiar el hash **invalida** las cookies anteriores.
 
-El VPS **no** usa `auth_basic`. La puerta de entrada es `/acceso.html`:
+Salt e iteraciones: mismos en `public/acceso.html` y `scripts/make-access-config.mjs`.
 
-1. El visitante introduce el PIN.
-2. El navegador calcula un hash (PBKDF2-SHA256, 100 000 iteraciones, salt fijo) y guarda la cookie `album`.
-3. Nginx solo deja pasar el resto del sitio si la cookie coincide con el hash configurado.
+## Cómo funciona el acceso en el VPS
 
-### Generar el hash / cambiar el PIN
+- Plantilla: `deploy/htaccess.template` → generado: `dist/.htaccess`
+- Cookie `album` = hash PBKDF2 del PIN
+- Protegido (exige cookie): HTML de álbumes, `/_astro/`, `/originales/`, `/videos/`, etc.
+- Público: `/acceso.html`, `/acceso/` (fondos del login), `/robots.txt`, favicons, `recuperar-pin.php`
+- `/acceso-ok` **no es un archivo**: el `.htaccess` responde 200 solo con cookie válida y 401 en cualquier otro caso
+- LiteSpeed Cache: el `.htaccess` marca el álbum con `Cache-Control: no-cache` / `private, no-store` para no guardar páginas protegidas
 
-En tu PC:
+## Cómo agregar fotos
+
+1. Originales en `fotos-originales/<slug>/`
+2. `npm run prepare-photos` (videos **largos** → `public/videos/`; omite Live Photos cortos)
+3. `npm run build`
+
+### Otro álbum
+
+1. `fotos-originales/<slug>/`
+2. Entrada en `site.albums` (`src/config.ts`)
+3. `prepare-photos` + `build`
+
+## Recuperar PIN (dueños)
+
+1. Copia `recuperar-pin.config.example.php` → `/home/boda.xalapasoft.app/recuperar-pin.config.php` (fuera de `public_html`).
+2. Pon el PIN de dueños y SMTP. **No** pongas el PIN invitado.
+3. La API no devuelve el PIN en JSON. El cliente demuestra conocer un correo de `allowed_emails`; el servidor envía a **esa lista** del config.
+4. Límite de frecuencia por IP/correo en el PHP (~10 min).
+
+## Fotos de la pantalla de acceso
+
+Públicas a propósito (fondo del login).
 
 ```bash
-node scripts/make-pin-hash.mjs TU_PIN
-# o: npm run make-pin-hash -- TU_PIN
+npm run prepare-acceso
+npm run build
 ```
-
-El script imprime el hash. Actualiza:
-
-- `public/.htaccess` (CyberPanel / OpenLiteSpeed), y/o
-- `deploy/nginx-album.conf` si usas Nginx,
-
-luego redespliega. **Cambiar el hash invalida las cookies anteriores**.
-
-El **salt** y las **iteraciones** de `public/acceso.html` deben ser **idénticos** a los de `scripts/make-pin-hash.mjs`.
-
-### Recuperar PIN por correo (CyberPanel / PHP)
-
-No hace falta EmailJS ni Node. Un PHP pequeño (`public/recuperar-pin.php`) envía el correo con la cuenta **pin@boda.xalapasoft.app** de CyberPanel.
-
-1. Copia `recuperar-pin.config.example.php` a  
-   `/home/boda.xalapasoft.app/recuperar-pin.config.php` (fuera de `public_html`).
-2. Pon ahí el PIN, el SMTP y la contraseña del buzón (ese archivo **no** va a GitHub).
-3. Sube `recuperar-pin.php` y `.htaccess` con el resto de `dist/`.
-
-En la pantalla de acceso: **No recuerdo el PIN** → eliges Paola o JF → escribes ese correo → envío (límite ~10 min por IP/correo en el servidor).
-
-### Fotos de la pantalla de acceso
-
-Son públicas a propósito (fondo del login). El resto del álbum sigue protegido por la cookie.
-
-1. Elige 5–8 fotos y ponlas en `fotos-acceso/`.
-2. Genera las versiones para la web:
-
-   ```bash
-   npm run prepare-acceso
-   ```
-
-   Eso crea `public/acceso/1.webp`, `2.webp`, … y `public/acceso/lista.json` (WebP ~1200 px, calidad 80, sin EXIF).
-
-3. Compila / sube `dist/` (incluye `acceso.html` y `acceso/`).
-
-Para cambiar la selección: sustituye las fotos en `fotos-acceso/`, vuelve a correr `npm run prepare-acceso` y redespliega.
-
-`fotos-acceso/` y `public/acceso/` están en `.gitignore` (no van a GitHub).
 
 ## Desarrollo local
 
@@ -110,74 +94,30 @@ Para cambiar la selección: sustituye las fotos en `fotos-acceso/`, vuelve a cor
 npm run dev
 ```
 
-Abre [http://localhost:4321/](http://localhost:4321/). **No hay Nginx**, así que no se exige PIN: `acceso.html` redirige a `/` en localhost (`SKIP_PIN_ON_LOCALHOST`).
+En localhost no se exige PIN. Formulario: `/acceso.html?pin=1` (sin LiteSpeed, `/acceso-ok` fallará).
 
-- Para ver el formulario del PIN en local: [http://localhost:4321/acceso.html?pin=1](http://localhost:4321/acceso.html?pin=1)  
-  (el `fetch` a `/acceso-ok` fallará sin Nginx; eso es esperado).
-
-## Compilación
+## Compilación y despliegue
 
 ```bash
 npm run build
 ```
 
-Salida: `dist/`.
-
-Si la compilación se queda sin memoria (muchas fotos):
-
 ```bash
-# PowerShell
+# Si falta RAM (PowerShell)
 $env:NODE_OPTIONS="--max-old-space-size=4096"
 npm run build
 ```
 
-```bash
-# bash
-NODE_OPTIONS=--max-old-space-size=4096 npm run build
-```
-
-### Caché de imágenes entre compilaciones
-
-Astro guarda las variantes procesadas en `.astro-cache/` (configurado en `astro.config.mjs`). **No borres esa carpeta** al agregar fotos nuevas: solo se generan las imágenes nuevas o cambiadas.
-
-Está en `.gitignore`; en tu PC debe persistir entre builds.
-
-## Despliegue al VPS (solo estáticos)
-
-Producción actual: **CyberPanel + OpenLiteSpeed** en `boda.xalapasoft.app`  
-(Document root: `/home/boda.xalapasoft.app/public_html`). El PIN se aplica con `public/.htaccess` (no hace falta Nginx en este servidor).
-
-1. Genera el hash del PIN y actualiza **tanto** `public/.htaccess` como (si usas Nginx en otro hosting) `deploy/nginx-album.conf`.
-2. `npm run build` (incluye `acceso.html`, `acceso/`, `.htaccess`, `acceso-ok`).
-3. Sube `dist/` al `public_html` del sitio (ejemplo con SSH):
+Subida típica:
 
 ```bash
-# Windows (tar + scp) o desde Git Bash / WSL con rsync:
 rsync -avz --delete -e "ssh -p 22022" dist/ root@108.174.153.45:/home/boda.xalapasoft.app/public_html/
 ```
 
-`deploy/nginx-album.conf` queda como referencia si en el futuro sirves el álbum con Nginx puro.
-
-## Espacio en disco
-
-Aproximación: **tamaño de los originales + 20–30 %** (miniaturas + versiones del visor en WebP). Los originales se sirven desde `public/originales` y se copian a `dist/originales`.
-
-Comprobar espacio libre en el VPS:
-
-```bash
-df -h /var/www
-du -sh /var/www/album
-```
-
-En tu PC, antes de subir:
-
-```bash
-# PowerShell
-Get-ChildItem -Recurse dist | Measure-Object -Property Length -Sum
-```
+Flujo al cambiar PIN o código: editar `access.local.json` → `npm run build` → subir `dist/` → (opcional) actualizar `recuperar-pin.config.php`.
 
 ## Privacidad
 
-- `<meta name="robots" content="noindex, nofollow">` en todas las páginas
-- `public/robots.txt` bloquea todo
-- En Nginx: acceso por cookie PIN (no `auth_basic`); cabecera `X-Robots-Tag: noindex, nofollow`
+- `noindex` / `robots.txt`
+- Cookie PIN; hashes solo en `dist/.htaccess` generado en tu PC
+- Repo sin `access.local.json`, sin `.htaccess` real, sin hashes
